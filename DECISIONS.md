@@ -18,7 +18,7 @@ One entry per design choice: what was chosen, why, and what was rejected.
 | Open | Not decided; says what is needed to decide |
 | Superseded | Replaced by a later entry |
 
-D-001 to D-017 and D-019 to D-021 were approved by the project owner on 2026-12-25.
+D-001 to D-017 and D-019 to D-025 were approved by the project owner on 2026-12-25.
 
 ## Index
 
@@ -45,10 +45,11 @@ D-001 to D-017 and D-019 to D-021 were approved by the project owner on 2026-12-
 | D-019 | Pairs snapshot and hidden fields | Public December 2025 file; ids and referents hidden from matchers | Accepted |
 | D-020 | Split sizes and sampling | 50/15/15/20 by cluster; 20,000 pairs, half matches | Accepted |
 | D-021 | Nameless records | Excluded from the benchmark (`pairs_v2`) | Accepted |
-| D-022 | Confidence intervals | Two-way cluster bootstrap and paired differences | Proposed |
-| D-023 | Embedding matcher | Names only; model chosen on validation; fine-tuned with 3 seeds | Proposed |
-| D-024 | Hard cases | Cross-script pairs from existing labels; same-name cases from GLEIF later | Proposed |
-| D-025 | What counts as one incident | Same company and same underlying conduct | Proposed |
+| D-022 | Confidence intervals | Two-way cluster bootstrap and paired differences | Accepted |
+| D-023 | Embedding matcher | Names only; model chosen on validation; fine-tuned with 3 seeds | Accepted |
+| D-024 | Hard cases | Cross-script pairs from existing labels; same-name cases from GLEIF later | Accepted |
+| D-025 | What counts as one incident | Same company and same underlying conduct | Accepted |
+| D-026 | What is new in the paper | Stress-testing company risk scores against news coverage | Proposed |
 
 ## Architecture
 
@@ -211,6 +212,31 @@ D-001 to D-017 and D-019 to D-021 were approved by the project owner on 2026-12-
 - **To verify in Week 3:** Each model's licence, its real memory use, and whether it returns valid structured output.
 - **How to run it:** Behind one small provider-neutral interface, with the model revision and quantisation pinned and responses cached.
 
+### D-026 What is new in the paper
+- **Working question:** Does a company's risk score change when only the *amount* of news changes and the facts do not?
+- **Choice:** Make the main contribution a public stress test for news-based company risk scores, plus our system as a method that aims to pass it. Each test changes one thing about a company's news and states what the score should do:
+
+| Test | Change | Correct behaviour |
+|---|---|---|
+| Echo | Add copies or rewrites of one bad story | Score stays the same |
+| Burying | Add many harmless or positive stories | Real risk stays visible |
+| Life cycle | Add the charge or fine for a known allegation | Same incident is updated, not counted again |
+| New incident | Add a truly separate problem | Score goes up |
+| Wrong company | Add bad news about a company with the same name | Score stays the same, or the system abstains |
+
+- **Main measures:** size of the score change, and how often the decision to send a case for review flips.
+- **Why this protects against a trivial win:** a system that never reacts passes Echo but fails New incident. Both must be reported together.
+- **Already published, so not claimed as new:**
+  - An LLM agent that searches news and scores a person's risk [8]. It averages scores over documents and was tested on people, not companies.
+  - LLMs mistaking copied news for confirmation [9]. It studies whether single claims are believed, not company risk scores.
+  - Matching cascades that send only unsure pairs to an LLM [10], and LLMs for clearing sanctions alerts [11]. This replaces the cost claim in D-005: our matcher is a supporting part.
+  - Grouping articles by event, which commercial products already do [12].
+- **Gap as found on 2026-12-25:** eight searches found no paper that tests company risk scores for these behaviours. That is not proof that none exists.
+- **Go or no-go check (Week 3):** run Echo and Burying on simple article-level scores and an averaging LLM scorer, using a small sample. If their scores barely move, there is no problem to solve and the direction must change before more is built.
+- **Fair baselines:** exact and near-duplicate removal, as well as naive scoring. Beating only a naive sum would not convince a reviewer.
+- **Risks:** Our own incident grouping will make mistakes, especially on rewritten stories, and those must be reported. Tests need real articles as well as constructed ones.
+- **Next:** a systematic literature search before writing, repeated just before submission.
+
 ## Open decisions
 
 ### D-018 Tracing tool
@@ -228,3 +254,8 @@ Read as search summaries on 2026-12-25. Read each original before citing it in t
 5. OpenSanctions Pairs paper: https://arxiv.org/abs/2603.11051
 6. OpenSanctions pairs documentation: https://www.opensanctions.org/docs/opensource/pairs/ (read in full)
 7. Critical Model Lifecycle Dependency for Scientific Progress (preprint): https://arxiv.org/pdf/2611.37612
+8. An Agentic LLM Framework for Adverse Media Screening in AML Compliance: https://arxiv.org/abs/2602.23373 (abstract and scoring sections read)
+9. Copies Are Not Confirmations: https://arxiv.org/abs/2611.09203 (abstract and limitations read)
+10. Entity Matching using Decision Models: https://arxiv.org/abs/2610.34626 (abstract read)
+11. Can Open LLMs Clear Sanctions-Screening Alerts?: https://arxiv.org/abs/2611.28914 (abstract read)
+12. SESAMm, Forty Articles, One Controversy: https://www.sesamm.com/blog/forty-articles-one-controversy-the-data-behind-better-esg-monitoring (search summary)

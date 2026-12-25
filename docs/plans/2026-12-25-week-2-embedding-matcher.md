@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Waiting for the project owner's approval, together with D-022 to D-025. No code before that.
+**Status:** Approved by the project owner on 2026-12-25, with D-022 to D-025. Execution: one session, on Sonnet, one review at the end.
 
 **Goal:** Find out whether a multilingual embedding matcher, ready-made or fine-tuned, beats fuzzy matching on `pairs_v2`, with trustworthy intervals.
 
@@ -209,11 +209,12 @@ The guide lets two people label the same articles the same way. It must contain:
 - The incident rule from D-025, and how to record the stage (allegation, investigation, charge, penalty, resolution).
 - Relevance: is this company the subject, only mentioned, or a different company with the same name?
 - Source tier, from D-007.
+- Whether an article is a copy, a rewrite or an independent report of an earlier one. The stress test in D-026 needs this.
 - At least ten worked examples, clearly marked as invented: a rewritten story, a follow-up, two fines by different regulators for the same conduct, a satirical piece, an outdated story and a same-name company among them.
 - The process: both people label the same 50 article pairs alone, compute Cohen's kappa, discuss, and revise the guide if kappa is below 0.7.
 - Copyright: store the URL, title, date and labels, never the article text.
 
-Template columns: `article_id,url,title,published_date,company,relevance,source_tier,incident_id,stage,annotator,notes`.
+Template columns: `article_id,url,title,published_date,company,relevance,source_tier,incident_id,stage,relation,related_article_id,annotator,notes`.
 
 - [ ] **Step 1:** Write both files.
 - [ ] **Step 2:** The owner labels the ten examples without seeing the answers, then compares. Fix any rule that caused a disagreement. Commit `docs: add news incident annotation guide`.
@@ -239,11 +240,11 @@ Template columns: `article_id,url,title,published_date,company,relevance,source_
 
 ## Needed from the owner
 
-1. Approval of this plan and D-022 to D-025.
+1. ~~Approval of this plan and D-022 to D-025.~~ Given on 2026-12-25.
 2. A yes for the PyTorch and model downloads when Tasks 2 and 3 reach them.
 3. ~~A second person to label 50 article pairs in Week 3.~~ Agreed on 2026-12-25.
 4. ~~A decision on D-017.~~ Decided on 2026-12-25: free local models.
 
 ## Next plan (Week 3)
 
-The matching cascade with the LLM stage, same-name collisions built from GLEIF, and collecting the first news articles.
+First the go or no-go check for D-026 on a small news sample. Then the matching cascade with the LLM stage and same-name collisions built from GLEIF.
