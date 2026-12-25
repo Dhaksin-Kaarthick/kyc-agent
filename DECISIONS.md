@@ -18,7 +18,7 @@ One entry per design choice: what was chosen, why, and what was rejected.
 | Open | Not decided; says what is needed to decide |
 | Superseded | Replaced by a later entry |
 
-D-001 to D-016 and D-019 to D-021 were approved by the project owner on 2026-12-25.
+D-001 to D-017 and D-019 to D-021 were approved by the project owner on 2026-12-25.
 
 ## Index
 
@@ -40,7 +40,7 @@ D-001 to D-016 and D-019 to D-021 were approved by the project owner on 2026-12-
 | D-014 | Human review | High-risk cases pause until an analyst decides | Fixed / Accepted |
 | D-015 | Splits and leakage | Split by entity and by incident, not by row | Accepted |
 | D-016 | Development environment | uv with Python 3.12; local models sized for 6 GB VRAM | Accepted |
-| D-017 | LLM provider and model | Not chosen | Open |
+| D-017 | LLM provider and model | Free open-weight model run locally; exact model picked on validation | Accepted |
 | D-018 | Tracing tool | Not chosen | Open |
 | D-019 | Pairs snapshot and hidden fields | Public December 2025 file; ids and referents hidden from matchers | Accepted |
 | D-020 | Split sizes and sampling | 50/15/15/20 by cluster; 20,000 pairs, half matches | Accepted |
@@ -203,11 +203,15 @@ D-001 to D-016 and D-019 to D-021 were approved by the project owner on 2026-12-
 - **Rejected:** One incident per event date (splits a single case into many). One incident per company (merges unrelated problems).
 - **Trade-off:** A fine is more serious than an allegation, so the stage is labelled and can affect severity in the score.
 
-## Open decisions
-
 ### D-017 LLM provider and model
-- **Needed to decide:** The budget, and whether a hosted API is allowed.
-- **Until then:** Code against one small provider-neutral interface, pin the exact model version, and cache responses so runs can be reproduced.
+- **Choice:** Free, open-weight models run on the project laptop, with no paid API. The project owner chose free models on 2026-12-25. The exact model is picked on validation in Week 3 from small ones (about 4 billion parameters, 4-bit) that fit 6 GB of VRAM.
+- **Why:** The results are for a paper. The weights can be pinned, so others can rerun the same model. One preprint reports that 71.6% of papers using major closed models rely on at least one deprecated model [7]. Local models also cost nothing per call and keep all data on the machine.
+- **Rejected:** A paid API as the main model (cost, and versions are withdrawn). A free API tier as the main model (limits and versions can change during the project).
+- **Trade-off:** A small model may be less accurate than a large hosted one. The paper must say so and must not claim results for LLMs in general.
+- **To verify in Week 3:** Each model's licence, its real memory use, and whether it returns valid structured output.
+- **How to run it:** Behind one small provider-neutral interface, with the model revision and quantisation pinned and responses cached.
+
+## Open decisions
 
 ### D-018 Tracing tool
 - **Options:** LangSmith (less setup with LangGraph, hosted service) or OpenTelemetry (vendor-neutral, more setup).
@@ -223,3 +227,4 @@ Read as search summaries on 2026-12-25. Read each original before citing it in t
 4. GLEIF open data: https://gleif.org/en/about/open-data
 5. OpenSanctions Pairs paper: https://arxiv.org/abs/2603.11051
 6. OpenSanctions pairs documentation: https://www.opensanctions.org/docs/opensource/pairs/ (read in full)
+7. Critical Model Lifecycle Dependency for Scientific Progress (preprint): https://arxiv.org/pdf/2611.37612

@@ -20,7 +20,7 @@ Fuzzy matching compares letters. An embedding model turns each name into numbers
 
 **In:** fairer confidence intervals, batch scoring, ready-made and fine-tuned embedding matchers, a cross-script test, a leakage check, the news annotation guide.
 
-**Out:** the LLM stage (needs D-017), the combined cascade, same-name collisions, collecting news articles, scoring, API.
+**Out:** the LLM stage, the combined cascade, same-name collisions, collecting news articles, scoring, API.
 
 ## Global Constraints
 
@@ -241,8 +241,8 @@ Template columns: `article_id,url,title,published_date,company,relevance,source_
 
 1. Approval of this plan and D-022 to D-025.
 2. A yes for the PyTorch and model downloads when Tasks 2 and 3 reach them.
-3. A second person to label 50 article pairs in Week 3.
-4. A decision on D-017 (LLM budget and whether a hosted API is allowed) before Week 3.
+3. ~~A second person to label 50 article pairs in Week 3.~~ Agreed on 2026-12-25.
+4. ~~A decision on D-017.~~ Decided on 2026-12-25: free local models.
 
 ## Next plan (Week 3)
 
