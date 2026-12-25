@@ -1,20 +1,25 @@
 # Evaluation
 
-## Matching benchmark v1
+## Matching benchmark v2
 
 Source: OpenSanctions pairs, `pairs-20251209.json.gz` (CC BY-NC 4.0), company pairs only (D-019).
 Clusters are rebuilt from ids, referents and positive judgements (largest holds 0.09% of ids).
-Each cluster goes to one split; pairs crossing splits are dropped; each split samples matches and
-non-matches separately (D-020). The split is frozen in `eval/splits/pairs_v1.csv`.
+Pairs where a side has no name are left out (D-021). Each cluster goes to one split; pairs crossing
+splits are dropped; each split samples matches and non-matches separately (D-020). The split is
+frozen in `eval/splits/pairs_v2.csv`.
 
-| Split | Pairs | Matches | Pairs dropped for crossing splits |
-|---|---|---|---|
-| train | 10,000 | 50.0% | 21,642 |
-| validation | 3,000 | 50.0% | 10,581 |
-| calibration | 3,000 | 50.0% | 10,841 |
-| test | 4,000 | 50.0% | 13,513 |
+| Split | Pairs | Matches | Dropped for crossing splits | Nameless matches left out | Nameless non-matches left out |
+|---|---|---|---|---|---|
+| train | 10,000 | 50.0% | 21,641 | 2,045 | 2 |
+| validation | 3,000 | 50.0% | 10,581 | 646 | 0 |
+| calibration | 3,000 | 50.0% | 10,841 | 654 | 0 |
+| test | 4,000 | 50.0% | 13,512 | 843 | 2 |
 
-"Dropped" counts all cross-split company pairs before sampling, by the split of the left side.
+The last three columns count company pairs before sampling, by the split of the left side. In
+total 4,192 nameless pairs are left out (4,188 matches, 4 non-matches).
+
+`pairs_v1` (`eval/splits/pairs_v1.csv`) is retired: 523 of its 524 nameless pairs were matches.
+Its results are in the git history and must not be compared with v2 results.
 
 Reproduce with `make reproduce`.
 
@@ -27,7 +32,7 @@ over clusters (1,000 resamples).
 
 Results: see [matching_baselines.md](../eval/results/tables/matching_baselines.md).
 
-Transliteration made little difference: test F1 0.902 against 0.898 with overlapping intervals,
+Transliteration made little difference: test F1 0.928 against 0.924 with overlapping intervals,
 with slightly higher recall and a slightly higher false-positive rate. No significance test was run
 on the paired difference.
 
@@ -35,8 +40,7 @@ For reference, at 50% matches a matcher that always answers "match" would score 
 
 ## Limits
 
-- **Some records have no name** (mostly empty fragments on one side of a match). Name-only matchers
-  cannot find these, and an empty record hints at the label. Whether to exclude them is undecided.
+- Nameless records are excluded, so results say nothing about them.
 - The flat file has no official cluster labels, so ours are rebuilt from ids and referents. Ids in
   OpenSanctions data are not guaranteed stable, and leakage between splits does remain: some test
   pairs share a name or registration number with another split. Check this overlap before reporting

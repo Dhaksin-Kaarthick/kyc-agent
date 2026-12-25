@@ -18,7 +18,7 @@ One entry per design choice: what was chosen, why, and what was rejected.
 | Open | Not decided; says what is needed to decide |
 | Superseded | Replaced by a later entry |
 
-D-001 to D-016, D-019 and D-020 were approved by the project owner on 2026-12-25.
+D-001 to D-016 and D-019 to D-021 were approved by the project owner on 2026-12-25.
 
 ## Index
 
@@ -44,6 +44,7 @@ D-001 to D-016, D-019 and D-020 were approved by the project owner on 2026-12-25
 | D-018 | Tracing tool | Not chosen | Open |
 | D-019 | Pairs snapshot and hidden fields | Public December 2025 file; ids and referents hidden from matchers | Accepted |
 | D-020 | Split sizes and sampling | 50/15/15/20 by cluster; 20,000 pairs, half matches | Accepted |
+| D-021 | Nameless records | Excluded from the benchmark (`pairs_v2`) | Accepted |
 
 ## Architecture
 
@@ -167,6 +168,14 @@ D-001 to D-016, D-019 and D-020 were approved by the project owner on 2026-12-25
 - **Changed on 2026-12-25, approved by the project owner:** sampling without regard to the label gave 64% matches in train and 86% in validation, because dropping cross-split pairs removes mostly non-matches. On that test split, always answering "match" would have scored about 0.89 F1. Sampling each label separately fixes this.
 - **Consequence:** precision here is measured at 50% matches. Real screening has far fewer matches, so precision in use would be lower; recall and false-positive rate do not depend on the mix.
 - **Rejected:** Taking the first N rows (skewed). Using all pairs (slow and costly for the LLM stage). Keeping the natural mix of the splits. The 51% mix of the raw company pairs (no practical difference from 50%).
+
+### D-021 Nameless records
+- **Choice:** Leave out pairs where either side has no name containing a letter or number, and freeze the result as `pairs_v2`. Excluded pairs still shape the clusters.
+- **Why:** In `pairs_v1`, 524 of 20,000 pairs had a nameless side and 523 of them were matches, so an empty record nearly gave away the label, and nothing a matcher can see supported it.
+- **How many:** 4,192 company pairs are excluded before sampling (4,188 matches, 4 non-matches).
+- **Effect:** Scores go up because unanswerable rows are gone, not because a matcher improved. Never compare a v1 score with a v2 score.
+- **Rejected:** Keeping v1 and reporting two scores. Editing v1 in place (a frozen split is never edited; v1 stays in the repository).
+- **For later:** The live system must still handle a nameless record, by abstaining (D-010).
 
 ## Open decisions
 
