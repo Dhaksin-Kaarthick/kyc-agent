@@ -18,7 +18,7 @@ One entry per design choice: what was chosen, why, and what was rejected.
 | Open | Not decided; says what is needed to decide |
 | Superseded | Replaced by a later entry |
 
-D-001 to D-017 and D-019 to D-025 were approved by the project owner on 2026-12-25.
+D-001 to D-017 and D-019 to D-026 were approved by the project owner on 2026-12-25.
 
 ## Index
 
@@ -49,7 +49,7 @@ D-001 to D-017 and D-019 to D-025 were approved by the project owner on 2026-12-
 | D-023 | Embedding matcher | Names only; model chosen on validation; fine-tuned with 3 seeds | Accepted |
 | D-024 | Hard cases | Cross-script pairs from existing labels; same-name cases from GLEIF later | Accepted |
 | D-025 | What counts as one incident | Same company and same underlying conduct | Accepted |
-| D-026 | What is new in the paper | Stress-testing company risk scores against news coverage | Proposed |
+| D-026 | What is new in the paper | Stress-testing company risk scores against news coverage | Accepted |
 
 ## Architecture
 
