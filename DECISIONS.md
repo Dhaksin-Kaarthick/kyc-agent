@@ -45,6 +45,10 @@ D-001 to D-016 and D-019 to D-021 were approved by the project owner on 2026-12-
 | D-019 | Pairs snapshot and hidden fields | Public December 2025 file; ids and referents hidden from matchers | Accepted |
 | D-020 | Split sizes and sampling | 50/15/15/20 by cluster; 20,000 pairs, half matches | Accepted |
 | D-021 | Nameless records | Excluded from the benchmark (`pairs_v2`) | Accepted |
+| D-022 | Confidence intervals | Two-way cluster bootstrap and paired differences | Proposed |
+| D-023 | Embedding matcher | Names only; model chosen on validation; fine-tuned with 3 seeds | Proposed |
+| D-024 | Hard cases | Cross-script pairs from existing labels; same-name cases from GLEIF later | Proposed |
+| D-025 | What counts as one incident | Same company and same underlying conduct | Proposed |
 
 ## Architecture
 
@@ -176,6 +180,28 @@ D-001 to D-016 and D-019 to D-021 were approved by the project owner on 2026-12-
 - **Effect:** Scores go up because unanswerable rows are gone, not because a matcher improved. Never compare a v1 score with a v2 score.
 - **Rejected:** Keeping v1 and reporting two scores. Editing v1 in place (a frozen split is never edited; v1 stays in the repository).
 - **For later:** The live system must still handle a nameless record, by abstaining (D-010).
+
+### D-022 Confidence intervals
+- **Choice:** Resample clusters on both sides of each pair, and compare two matchers on the same resamples.
+- **Why:** A non-match belongs to two companies. Week 1 resampled only one side, so its intervals are probably too narrow. Comparing on the same resamples shows whether a small difference is real, which overlapping intervals cannot.
+- **Rejected:** Resampling single pairs (treats related pairs as independent). Resampling connected groups (in `pairs_v1` the reviewer found one group holding over half of the test rows).
+
+### D-023 Embedding matcher
+- **Choice:** Compare three multilingual models on validation, send only the winner to the test split, then fine-tune it with three seeds. Score the best similarity over all name combinations.
+- **Why:** Names only keeps the comparison with fuzzy matching fair. Choosing on validation keeps the test result honest. All three are small enough that they should fit in 6 GB; Tasks 3 and 5 of the Week 2 plan check this.
+- **Rejected:** Larger models such as BGE-M3 for now (slower, and the cascade needs a cheap middle stage). Adding country and registration number (belongs in the cascade, where every method can use them). Training that treats other pairs in a batch as non-matches (we have real, human-labelled non-matches).
+
+### D-024 Hard cases
+- **Choice:** Use 243 unused, human-labelled matches written in different scripts as an extra test. Build same-name, different-company cases from GLEIF in Week 3. This replaces the hand-labelled set in D-005.
+- **Why:** Only 44 same-name non-matches exist in our test partition, which is too few. In GLEIF, different identifiers mean different legal entities, so labels need no manual work, and the data is CC0.
+- **Why not this week:** With identical names, every name-only matcher fails by definition. The cases become useful once the cascade can use country and registration number.
+- **To verify:** How GLEIF marks duplicate identifiers, so they can be left out.
+
+### D-025 What counts as one incident
+- **Choice:** Articles describe the same incident when they concern the same company and the same underlying conduct. Allegation, charge and fine for that conduct are stages of one incident, not separate ones.
+- **Why:** The research claim is that repeated coverage inflates risk. Counting each stage as new would bring that inflation back.
+- **Rejected:** One incident per event date (splits a single case into many). One incident per company (merges unrelated problems).
+- **Trade-off:** A fine is more serious than an allegation, so the stage is labelled and can affect severity in the score.
 
 ## Open decisions
 
