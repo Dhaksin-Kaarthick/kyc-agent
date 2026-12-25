@@ -20,7 +20,7 @@ class Encoder(Protocol):
         ...
 
 
-def _usable_names(record: CompanyRecord) -> list[str]:
+def usable_names(record: CompanyRecord) -> list[str]:
     """Names in natural form; the models expect ordinary text, not stripped tokens."""
     return [
         " ".join(unicodedata.normalize("NFKC", name).split())
@@ -38,7 +38,7 @@ class EmbeddingMatcher:
 
     def score_pairs(self, pairs: Sequence[RecordPair]) -> list[float]:
         """Score each pair; 0.0 when either side has no usable name."""
-        sides = [(_usable_names(left), _usable_names(right)) for left, right in pairs]
+        sides = [(usable_names(left), usable_names(right)) for left, right in pairs]
         texts = sorted({name for pair in sides for side in pair for name in side})
         if not texts:
             return [0.0] * len(pairs)
