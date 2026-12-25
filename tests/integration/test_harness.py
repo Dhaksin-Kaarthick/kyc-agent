@@ -1,5 +1,6 @@
 import hashlib
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +13,8 @@ from kyc.evaluation.harness import (
     check_config,
     evaluate_matcher,
     load_split,
+    only_one_right,
+    render_seed_summary,
     render_table,
     run_matchers,
 )
@@ -161,3 +164,48 @@ def test_extra_checks_use_the_validation_threshold() -> None:
     cross = np.array(matcher.score_pairs([(p.left, p.right) for p in benchmark.cross_script]))
     assert result.cross_script_recall == np.mean(cross >= result.threshold)
     assert result.cross_script_recall_ci.low <= result.cross_script_recall
+
+
+def test_seed_summary_reports_mean_and_standard_deviation(tmp_path: Path) -> None:
+    record = _run(tmp_path)
+    base = record.results[0]
+    seeds = [
+        base.model_copy(
+            update={"matcher": f"tuned_seed{i}", "test": base.test.model_copy(update={"f1": f1})}
+        )
+        for i, f1 in enumerate((0.90, 0.92, 0.94), 1)
+    ]
+    text = render_seed_summary(record.model_copy(update={"results": [base, *seeds]}))
+    assert "| tuned | 3 | 0.920 ± 0.020 |" in text
+    assert "fuzzy_raw" not in text
+    assert render_seed_summary(record) == ""
+
+
+def test_matchers_can_be_built_one_at_a_time(tmp_path: Path) -> None:
+    built: list[str] = []
+
+    def matchers() -> Iterator[FuzzyMatcher]:
+        for flag in (False, True):
+            built.append(str(flag))
+            yield FuzzyMatcher(transliterate=flag)
+
+    record = run_matchers(
+        matchers(),
+        _benchmark(_pairs("t")),
+        config={},
+        seed=1,
+        n_resamples=20,
+        dataset_sha256="d",
+        split_sha256="s",
+        repo=tmp_path,
+        baseline="fuzzy_raw",
+    )
+    assert [r.matcher for r in record.results] == ["fuzzy_raw", "fuzzy_translit"]
+    assert built == ["False", "True"]
+
+
+def test_difference_counts_pairs_only_one_matcher_gets_right() -> None:
+    labels = np.array([True, True, False, False])
+    baseline = np.array([0.9, 0.1, 0.1, 0.9])  # right, wrong, right, wrong
+    candidate = np.array([0.9, 0.9, 0.9, 0.1])  # right, right, wrong, right
+    assert only_one_right(labels, baseline, 0.5, candidate, 0.5) == (1, 2)

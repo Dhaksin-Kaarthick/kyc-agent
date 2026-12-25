@@ -1,0 +1,7 @@
+# Needs the ml group and the trained models: make setup-ml, then make reproduce-ml.
+matchers: [fuzzy_translit, embedding_ready, embedding_tuned_seed1, embedding_tuned_seed2, embedding_tuned_seed3]
+baseline: fuzzy_translit
+seed: 20261225
+n_resamples: 1000
+runs_dir: eval/results/runs/embeddings
+table_path: eval/results/tables/matching_embeddings.md

@@ -1,7 +1,9 @@
 """Score the configured matchers on the frozen benchmark."""
 
+import argparse
 import json
-from collections.abc import Callable
+import os
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -12,17 +14,40 @@ from kyc.evaluation.challenge import overlaps_train
 from kyc.evaluation.harness import Benchmark, load_split, read_pairs, run_matchers
 from kyc.evaluation.splits import read_clusters, read_manifest, verify_manifest
 from kyc.matching.base import Matcher
+from kyc.matching.embedding import EmbeddingMatcher, load_encoder
 from kyc.matching.fuzzy import FuzzyMatcher
 
 ROOT = Path(__file__).resolve().parents[2]
-MATCHERS: dict[str, Callable[[], Matcher]] = {
-    "fuzzy_raw": lambda: FuzzyMatcher(transliterate=False),
-    "fuzzy_translit": lambda: FuzzyMatcher(transliterate=True),
-}
 
 
 def _yaml(name: str) -> dict[str, Any]:
     return dict(yaml.safe_load((ROOT / "eval/configs" / name).read_text(encoding="utf-8")))
+
+
+def build_matcher(name: str) -> Matcher:
+    """Build one matcher by its name in the config."""
+    if name.startswith("fuzzy_"):
+        return FuzzyMatcher(transliterate={"fuzzy_raw": False, "fuzzy_translit": True}[name])
+    config = _yaml("embedding.yaml")
+    os.environ.setdefault("HF_HOME", str(ROOT / config["model_cache"]))
+    [base] = [c for c in config["candidates"] if c["name"] == config["chosen"]]
+    model, revision = base["model"], base["revision"]
+    if name.startswith("embedding_tuned_seed"):
+        path = ROOT / config["training"]["output_dir"] / name.removeprefix("embedding_tuned_")
+        if not path.exists():
+            raise SystemExit(f"{path} is missing; run eval/scripts/train_embedding.py")
+        model, revision = str(path), None
+    elif name != "embedding_ready":
+        raise SystemExit(f"unknown matcher: {name}")
+    encoder = load_encoder(model, revision, base["prefix"], config["encode_batch_size"])
+    return EmbeddingMatcher(name, encoder)
+
+
+def build_matchers(names: Sequence[str]) -> Iterator[Matcher]:
+    """Build matchers one at a time, so only one model is in memory."""
+    for name in names:
+        print(f"scoring {name}", flush=True)
+        yield build_matcher(name)
 
 
 def load_benchmark(dataset: dict[str, Any]) -> tuple[Benchmark, str]:
@@ -56,12 +81,13 @@ def load_benchmark(dataset: dict[str, Any]) -> tuple[Benchmark, str]:
 
 
 def main() -> None:
-    dataset = _yaml("dataset.yaml")
-    config = _yaml("matching_baselines.yaml")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", default="matching_baselines.yaml")
+    dataset, config = _yaml("dataset.yaml"), _yaml(parser.parse_args().config)
     benchmark, split_sha256 = load_benchmark(dataset)
     print(f"{sum(benchmark.test_overlaps_train)} test pairs overlap with train")
     record = run_matchers(
-        [MATCHERS[name]() for name in config["matchers"]],
+        build_matchers(config["matchers"]),
         benchmark,
         config=config,
         seed=config["seed"],

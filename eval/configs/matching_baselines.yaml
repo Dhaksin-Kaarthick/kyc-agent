@@ -2,5 +2,5 @@ matchers: [fuzzy_raw, fuzzy_translit]
 baseline: fuzzy_raw
 seed: 20261225
 n_resamples: 1000
-runs_dir: eval/results/runs
+runs_dir: eval/results/runs/baselines
 table_path: eval/results/tables/matching_baselines.md
