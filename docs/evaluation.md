@@ -28,29 +28,66 @@ Reproduce with `make reproduce`.
 Method: score every name-alias combination with `rapidfuzz.fuzz.token_sort_ratio` and keep the
 best. `fuzzy_translit` first romanises names with `anyascii`. Matchers see names only. The threshold
 is the F1-best one on validation; the test split is scored once per run. The interval is a bootstrap
-over clusters (1,000 resamples).
+over the clusters of both sides (1,000 resamples).
 
 Results: see [matching_baselines.md](../eval/results/tables/matching_baselines.md).
 
-Transliteration made little difference: test F1 0.928 against 0.924 with overlapping intervals,
-with slightly higher recall and a slightly higher false-positive rate. No significance test was run
-on the paired difference.
+Transliteration made little difference on the main test split: +0.0036 F1, with a paired 95% interval
+of -0.0007 to +0.0076 that includes zero. It does matter for names in different scripts, below.
 
 For reference, at 50% matches a matcher that always answers "match" would score F1 0.667.
 
+## Extra checks
+
+- **Cross-script set:** 243 human-labelled matches from the test partition that `pairs_v2` does not
+  use, where one side is written only in Latin letters and the other has none (D-024). It holds
+  matches only, so it gives recall and says nothing about false positives.
+- **Overlap with train:** 317 of the 4,000 test pairs share a normalised name or a registration
+  number (five or more characters) with a train pair. Test F1 is also reported without them.
+
+## Embedding matcher
+
+Method (D-023): encode every name with a multilingual model and keep the highest cosine similarity
+over all name combinations. Three ready-made models were compared on validation only
+([embedding_selection.md](../eval/results/tables/embedding_selection.md)). LaBSE won and was
+fine-tuned on the train split with three seeds, keeping each seed's best epoch on validation.
+
+Results: see [matching_embeddings.md](../eval/results/tables/matching_embeddings.md).
+
+| Matcher | Test F1 | Test recall | Test FPR | Cross-script recall |
+|---|---|---|---|---|
+| fuzzy_translit | 0.928 | 0.901 | 0.041 | 0.259 |
+| LaBSE, ready-made | 0.880 | 0.890 | 0.134 | 0.169 |
+| LaBSE, fine-tuned (mean ± SD, 3 seeds) | 0.949 ± 0.005 | 0.960 ± 0.009 | 0.063 ± 0.008 | 0.789 ± 0.038 |
+
+- **Ready-made embeddings lose to fuzzy matching**, by 0.048 F1 (paired 95% interval 0.033 to 0.064).
+- **Fine-tuned embeddings beat it** by 0.018 to 0.027 F1. The paired interval excludes zero for every
+  seed. Leaving out test pairs that overlap with train does not remove the gain.
+- **The gain is in recall. False positives go up**, from 4.1% to 6.3% on average.
+- **The two make different mistakes.** Depending on the seed, 108 to 144 test pairs are right only with
+  fuzzy matching and 197 to 204 only with the fine-tuned model. This is the case for combining them
+  (D-004), which is not tested yet.
+- Fine-tuned scoring took about 5 ms per pair on the laptop GPU, against about 0.3 ms for fuzzy on the
+  CPU.
+
+Reproduce with `make setup-ml`, then `make reproduce-ml` (needs an NVIDIA GPU with 6 GB).
+
 ## Limits
+
+- LaBSE's token embeddings stay frozen during fine-tuning, because full training does not fit in 6 GB.
+  A larger GPU might give a different result.
+- Only LaBSE was fine-tuned, so nothing here says it is the best model *after* fine-tuning.
 
 - Nameless records are excluded, so results say nothing about them.
 - The flat file has no official cluster labels, so ours are rebuilt from ids and referents. Ids in
-  OpenSanctions data are not guaranteed stable, and leakage between splits does remain: some test
-  pairs share a name or registration number with another split. Check this overlap before reporting
-  results for any trained model.
-- The bootstrap resamples the left side's cluster only. A non-match also belongs to its right side's
-  cluster, so the intervals are probably too narrow.
+  OpenSanctions data are not guaranteed stable, and some leakage between splits remains; see the
+  overlap check above.
+- Intervals resample the clusters on both sides of each pair (D-022). They cover the choice of test
+  pairs, not the choice of threshold or training seed; the spread over seeds is reported separately.
 - These are analyst judgements on pairs that were already candidates, so results do not describe
   screening against a full sanctions list.
 - Precision is measured at 50% matches. Real screening has far fewer matches, so precision in use
   would be lower. Recall and false-positive rate do not depend on the mix.
-- The fuzzy baselines are deterministic, so standard deviation over seeds does not apply. The 3+
-  seeds rule starts with the first seeded model.
+- The fuzzy baselines are deterministic, so standard deviation over seeds does not apply
+  to them.
 - Latency is recorded in each run file but varies with machine load; it is not in the tables.

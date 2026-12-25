@@ -190,6 +190,8 @@ D-001 to D-017 and D-019 to D-026 were approved by the project owner on 2026-12-
 ### D-023 Embedding matcher
 - **Choice:** Compare three multilingual models on validation, send only the winner to the test split, then fine-tune it with three seeds. Score the best similarity over all name combinations.
 - **Why:** Names only keeps the comparison with fuzzy matching fair. Choosing on validation keeps the test result honest. All three are small enough that they should fit in 6 GB; Tasks 3 and 5 of the Week 2 plan check this.
+- **Outcome on 2026-12-25:** LaBSE won on validation. Its token embeddings are frozen in fine-tuning, because training all of it needs more than 6 GB. Fine-tuned, it beats fuzzy matching on F1 and recall but has more false positives (`docs/evaluation.md`).
+- **Also decided:** Automatic downloads of extra compiled code by the `transformers` library are switched off, because they are not pinned.
 - **Rejected:** Larger models such as BGE-M3 for now (slower, and the cascade needs a cheap middle stage). Adding country and registration number (belongs in the cascade, where every method can use them). Training that treats other pairs in a batch as non-matches (we have real, human-labelled non-matches).
 
 ### D-024 Hard cases
