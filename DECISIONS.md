@@ -43,7 +43,7 @@ D-001 to D-016, D-019 and D-020 were approved by the project owner on 2026-12-25
 | D-017 | LLM provider and model | Not chosen | Open |
 | D-018 | Tracing tool | Not chosen | Open |
 | D-019 | Pairs snapshot and hidden fields | Public December 2025 file; ids and referents hidden from matchers | Accepted |
-| D-020 | Split sizes and sampling | 50/15/15/20 by cluster; 20,000 pairs in total | Accepted |
+| D-020 | Split sizes and sampling | 50/15/15/20 by cluster; 20,000 pairs, half matches | Accepted |
 
 ## Architecture
 
@@ -162,9 +162,11 @@ D-001 to D-016, D-019 and D-020 were approved by the project owner on 2026-12-25
 - **Trade-off:** We rebuild the clusters ourselves, so some leakage between splits may remain.
 
 ### D-020 Split sizes and sampling
-- **Choice:** 50/15/15/20 train, validation, calibration and test, split by cluster. Pairs that cross splits are dropped. Caps are 10,000 / 3,000 / 3,000 / 4,000 pairs, picked by hash.
+- **Choice:** 50/15/15/20 train, validation, calibration and test, split by cluster. Pairs that cross splits are dropped. Sizes are 10,000 / 3,000 / 3,000 / 4,000 pairs, picked by hash, half matches and half non-matches in every split.
 - **Why:** 20,000 pairs keeps later LLM runs affordable. Hash selection avoids the file order, whose first 20,000 rows are 96% matches.
-- **Rejected:** Taking the first N rows (skewed). Using all pairs (slow and costly for the LLM stage).
+- **Changed on 2026-12-25, approved by the project owner:** sampling without regard to the label gave 64% matches in train and 86% in validation, because dropping cross-split pairs removes mostly non-matches. On that test split, always answering "match" would have scored about 0.89 F1. Sampling each label separately fixes this.
+- **Consequence:** precision here is measured at 50% matches. Real screening has far fewer matches, so precision in use would be lower; recall and false-positive rate do not depend on the mix.
+- **Rejected:** Taking the first N rows (skewed). Using all pairs (slow and costly for the LLM stage). Keeping the natural mix of the splits. The 51% mix of the raw company pairs (no practical difference from 50%).
 
 ## Open decisions
 
