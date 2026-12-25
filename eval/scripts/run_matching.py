@@ -33,7 +33,11 @@ def build_matcher(name: str) -> Matcher:
     [base] = [c for c in config["candidates"] if c["name"] == config["chosen"]]
     model, revision = base["model"], base["revision"]
     if name.startswith("embedding_tuned_seed"):
-        path = ROOT / config["training"]["output_dir"] / name.removeprefix("embedding_tuned_")
+        path = (
+            ROOT
+            / config["training"]["output_dir"]
+            / name.removeprefix("embedding_tuned_").replace("seed", "seed_")
+        )
         if not path.exists():
             raise SystemExit(f"{path} is missing; run eval/scripts/train_embedding.py")
         model, revision = str(path), None

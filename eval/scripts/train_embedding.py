@@ -1,6 +1,7 @@
 """Fine-tune the chosen embedding model, keeping each seed's best epoch on validation."""
 
 import argparse
+import gc
 import json
 import os
 import shutil
@@ -8,6 +9,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import torch
 import yaml
 
 from kyc.common.models import Split
@@ -54,6 +56,9 @@ def main() -> None:
         checkpoints = fine_tune(
             base["model"], base["revision"], base["prefix"], examples, settings, seed, work
         )
+        # Otherwise the finished trainer keeps its memory and scoring spills out of the GPU.
+        gc.collect()
+        torch.cuda.empty_cache()
         print(f"seed {seed}: trained in {time.perf_counter() - started:.0f} s", flush=True)
         scores = []
         for path in checkpoints:
