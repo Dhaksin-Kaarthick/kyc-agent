@@ -58,19 +58,27 @@ Results: see [matching_embeddings.md](../eval/results/tables/matching_embeddings
 |---|---|---|---|---|
 | fuzzy_translit | 0.928 | 0.901 | 0.041 | 0.259 |
 | LaBSE, ready-made | 0.880 | 0.890 | 0.134 | 0.169 |
-| LaBSE, fine-tuned (mean ± SD, 3 seeds) | 0.949 ± 0.005 | 0.960 ± 0.009 | 0.063 ± 0.008 | 0.789 ± 0.038 |
+| LaBSE, fine-tuned (mean ± SD, 3 seeds) | 0.949 ± 0.005 | 0.959 ± 0.010 | 0.062 ± 0.007 | 0.781 ± 0.045 |
 
 - **Ready-made embeddings lose to fuzzy matching**, by 0.048 F1 (paired 95% interval 0.033 to 0.064).
 - **Fine-tuned embeddings beat it** by 0.017 to 0.027 F1. The paired interval excludes zero for every
   seed. Leaving out test pairs that overlap with train does not remove the gain.
-- **The gain is in recall. False positives go up**, from 4.1% to 6.3% on average.
-- **The two make different mistakes.** Depending on the seed, 108 to 144 test pairs are right only with
+- **The gain is in recall. False positives go up**, from 4.1% to 6.2% on average.
+  Each matcher uses its own F1-best threshold, so this does not show which is better at an equal
+  false-positive rate.
+- **The two make different mistakes.** Depending on the seed, 108 to 145 test pairs are right only with
   fuzzy matching and 197 to 204 only with the fine-tuned model. This is the case for combining them
   (D-004), which is not tested yet.
 - Fine-tuned scoring took about 5 ms per pair on the laptop GPU, against about 0.3 ms for fuzzy on the
   CPU.
 
 Reproduce with `make setup-ml`, then `make reproduce-ml` (needs an NVIDIA GPU with 6 GB).
+
+**How closely it repeats:** GPU training is not bit-identical. All three seeds were trained twice on
+the same laptop, and the figures above come from the second run. For any one seed, the largest change
+between the runs was 0.001 in test F1, 0.003 in recall, 0.002 in false-positive rate and 0.012 in
+cross-script recall (3 of 243 pairs). The mean test F1 stayed at 0.949. Both runs used the same test
+split, and no setting was changed between them. The first run's table is in commit `71249e7`.
 
 ## Limits
 

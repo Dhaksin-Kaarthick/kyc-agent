@@ -6,25 +6,25 @@ Dataset `4044cf5f6edb`, split `d4754fafe46c`. Thresholds chosen on validation.
 |---|---|---|---|---|---|---|
 | fuzzy_translit | 0.913 | 0.937 | 0.956 | 0.901 | 0.928 (0.917-0.938) | 0.041 |
 | embedding_ready | 0.794 | 0.881 | 0.870 | 0.890 | 0.880 (0.864-0.895) | 0.134 |
-| embedding_tuned_seed1 | 0.899 | 0.952 | 0.944 | 0.951 | 0.947 (0.937-0.957) | 0.057 |
-| embedding_tuned_seed2 | 0.892 | 0.952 | 0.931 | 0.961 | 0.945 (0.934-0.957) | 0.071 |
-| embedding_tuned_seed3 | 0.876 | 0.957 | 0.941 | 0.969 | 0.955 (0.945-0.965) | 0.060 |
+| embedding_tuned_seed1 | 0.899 | 0.953 | 0.943 | 0.950 | 0.946 (0.936-0.957) | 0.057 |
+| embedding_tuned_seed2 | 0.893 | 0.952 | 0.932 | 0.958 | 0.945 (0.933-0.955) | 0.070 |
+| embedding_tuned_seed3 | 0.875 | 0.957 | 0.941 | 0.969 | 0.955 (0.945-0.965) | 0.060 |
 
 | Matcher | Test F1 without train overlap | Cross-script recall (95% CI) |
 |---|---|---|
 | fuzzy_translit | 0.928 | 0.259 (0.207-0.318) |
 | embedding_ready | 0.885 | 0.169 (0.119-0.215) |
-| embedding_tuned_seed1 | 0.950 | 0.757 (0.701-0.807) |
-| embedding_tuned_seed2 | 0.950 | 0.778 (0.720-0.827) |
+| embedding_tuned_seed1 | 0.949 | 0.745 (0.689-0.794) |
+| embedding_tuned_seed2 | 0.949 | 0.765 (0.710-0.814) |
 | embedding_tuned_seed3 | 0.958 | 0.831 (0.782-0.876) |
 
 | Test F1 difference | Value (95% CI, paired) | Only the first is right | Only the second is right |
 |---|---|---|---|
 | embedding_ready minus fuzzy_translit | -0.0480 (-0.0643 to -0.0333) | 108 | 314 |
-| embedding_tuned_seed1 minus fuzzy_translit | +0.0193 (+0.0078 to +0.0318) | 197 | 129 |
-| embedding_tuned_seed2 minus fuzzy_translit | +0.0175 (+0.0047 to +0.0308) | 202 | 144 |
+| embedding_tuned_seed1 minus fuzzy_translit | +0.0185 (+0.0073 to +0.0309) | 197 | 132 |
+| embedding_tuned_seed2 minus fuzzy_translit | +0.0166 (+0.0038 to +0.0300) | 200 | 145 |
 | embedding_tuned_seed3 minus fuzzy_translit | +0.0267 (+0.0159 to +0.0388) | 204 | 108 |
 
 | Mean ± SD over seeds | Seeds | Test F1 | Test recall | Test FPR | F1 without train overlap | Cross-script recall |
 |---|---|---|---|---|---|---|
-| embedding_tuned | 3 | 0.949 ± 0.005 | 0.960 ± 0.009 | 0.063 ± 0.008 | 0.953 ± 0.005 | 0.789 ± 0.038 |
+| embedding_tuned | 3 | 0.949 ± 0.005 | 0.959 ± 0.010 | 0.062 ± 0.007 | 0.952 ± 0.005 | 0.781 ± 0.045 |
