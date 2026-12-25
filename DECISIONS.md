@@ -1,0 +1,188 @@
+# DECISIONS.md: design decision log
+
+One entry per design choice: what was chosen, why, and what was rejected.
+`CLAUDE.md` says how we work; this file says what we chose.
+
+## How to use this file
+
+- Add or update an entry **in the same commit** as the change it describes.
+- Never delete an entry. If a choice changes, mark it `Superseded by D-NNN` and add a new one.
+- A decision that needs more than a short entry gets a full ADR in `docs/adr/`, linked from here.
+- Do not write a metric here unless it comes from a reproducible run or a cited source.
+
+| Status | Meaning |
+|---|---|
+| Fixed | Already set by `CLAUDE.md` |
+| Proposed | Chosen by Claude, waiting for the project owner's approval |
+| Accepted | Approved by the project owner |
+| Open | Not decided; says what is needed to decide |
+| Superseded | Replaced by a later entry |
+
+D-001 to D-016, D-019 and D-020 were approved by the project owner on 2026-12-25.
+
+## Index
+
+| ID | Topic | Choice | Status |
+|---|---|---|---|
+| D-001 | Orchestration | LangGraph with a fixed, mostly deterministic graph | Fixed / Accepted |
+| D-002 | Agent contracts | Pydantic v2 models, evidence referenced by id | Fixed / Accepted |
+| D-003 | Data sources | OpenSanctions + GLEIF + GDELT; not NewsAPI | Accepted |
+| D-004 | Matching | Three-stage cascade with an uncertainty band | Fixed / Accepted |
+| D-005 | Matching benchmark | OpenSanctions Pairs plus a small hand-labelled set | Accepted |
+| D-006 | Incident deduplication | Embeddings + time window + agglomerative clustering | Accepted |
+| D-007 | Source reliability | Four ordered tiers with weights in config | Fixed / Accepted |
+| D-008 | Risk score | Transparent formula; the LLM never produces the score | Accepted |
+| D-009 | Grounding check | Separate NLI model, one claim at a time | Accepted |
+| D-010 | Abstention | Evidence rules plus a calibrated threshold | Fixed / Accepted |
+| D-011 | Prompt injection | Retrieved text is data; the extraction LLM has no tools | Fixed / Accepted |
+| D-012 | Storage | PostgreSQL, append-only audit log and snapshots | Fixed / Accepted |
+| D-013 | Event queue | Redis Streams, added after the evaluation works | Fixed / Accepted |
+| D-014 | Human review | High-risk cases pause until an analyst decides | Fixed / Accepted |
+| D-015 | Splits and leakage | Split by entity and by incident, not by row | Accepted |
+| D-016 | Development environment | uv with Python 3.12; local models sized for 6 GB VRAM | Accepted |
+| D-017 | LLM provider and model | Not chosen | Open |
+| D-018 | Tracing tool | Not chosen | Open |
+| D-019 | Pairs snapshot and hidden fields | Public December 2025 file; ids and referents hidden from matchers | Accepted |
+| D-020 | Split sizes and sampling | 50/15/15/20 by cluster; 20,000 pairs in total | Accepted |
+
+## Architecture
+
+### D-001 Orchestration
+- **Choice:** LangGraph. The path is a fixed graph: ingest, match, news, score, verify, then review or finish. Conditional edges are decided by code, not by an LLM.
+- **Why:** A compliance decision must be replayable, and ablations need stages that can be switched off by config.
+- **Rejected:** Free-roaming agents that pick their own next step (hard to audit and to compare across seeds). A plain Python pipeline (simpler, but `CLAUDE.md` requires LangGraph, and it supports pausing for human review).
+- **Trade-off:** "Agentic" here means specialised stages with contracts, not autonomy. The paper should say so plainly.
+
+### D-002 Agent contracts
+- **Choice:** Every stage takes and returns a Pydantic v2 model. Evidence is stored once and referenced by `evidence_id`.
+- **Why:** Schema validation blocks free-form output, and ids let the verifier trace each claim to a passage.
+- **Rejected:** Passing dicts or raw text between stages.
+
+## Data
+
+### D-003 Data sources
+- **Choice:** OpenSanctions for sanctions, GLEIF for registry data, GDELT for news discovery.
+- **Why GDELT over NewsAPI:** NewsAPI's free plan delays articles by 24 hours and may not be used in staging or production [1]. GDELT needs no key.
+- **Known limits:**
+  - GDELT returns article metadata and URLs, not article text [2]. Text must be fetched from publishers, so the public repository should store URLs, hashes and labels, not full articles.
+  - OpenSanctions bulk data is CC BY-NC 4.0. A student project counts as non-commercial, but use inside a for-profit business needs a licence, and OpenSanctions treats compliance screening as commercial use [3]. **Risk:** if Tech Mahindra runs or adopts this system, check the licence first.
+  - GLEIF publishes its data under CC0 [4].
+- **To verify:** GDELT's own terms page and how far back its search API reaches; secondary sources disagree on the latter.
+
+## Matching
+
+### D-004 Hybrid matching cascade
+- **Choice:** rapidfuzz creates candidates, an embedding model scores them, and only pairs inside an uncertainty band go to the LLM. The band's limits are set on the validation split.
+- **Why:** Cheap stages clear the easy pairs, which keeps LLM cost and latency low. Those are reported metrics.
+- **Rejected:** LLM on every pair (expensive; still run as an upper-bound comparison). Fuzzy only and embedding only (kept as baselines).
+- **Risk:** Fuzzy blocking can lose true matches written in another script, and later stages cannot recover them. Measure blocking recall separately, and transliterate names before blocking.
+
+### D-005 Matching benchmark
+- **Choice:** Use a fixed sample of the public OpenSanctions Pairs dataset, plus a small hand-labelled set of hard cases such as same-name companies.
+- **Why:** It has 755,540 labelled pairs [5], far more than we could label, and gives results others can compare against.
+- **Effect on the research claim:** That paper already reports 98.95% F1 for its best LLM against 91.33% for a rule-based matcher [5]. "An LLM beats fuzzy matching" is therefore not new. Our matching contribution should be **similar quality at lower cost**. The main novelty should rest on incident-level scoring, grounding and abstention.
+- **Checked on 2026-12-25:** The dataset is for non-commercial use [6]. 175,311 of its 755,539 pairs are company pairs (90,142 matches, 85,169 non-matches).
+
+## News and scoring
+
+### D-006 Incident deduplication
+- **Choice:** Embed the title and lead paragraph, only compare articles that share an entity and fall within a time window, then apply agglomerative clustering with a distance threshold tuned on validation data.
+- **Why:** The number of incidents is unknown in advance, and results are deterministic and easy to inspect.
+- **Rejected:** k-means (needs the number of clusters). HDBSCAN (can label single-article incidents as noise; worth testing as an alternative). Text-hash deduplication (catches reposts but not rewrites; kept as a baseline).
+- **Risk:** Long-running cases may split into several incidents, and similar events may merge. Report both error types.
+
+### D-007 Source reliability
+- **Choice:** Four tiers: official sanctions record > regulator filing > major news > unverified. Tier weights live in config, and the domain-to-tier mapping is a versioned file.
+- **Why:** The order is easy to defend; exact weights are not, so they must be visible and easy to change.
+- **Rejected:** Asking an LLM to rate a source's reliability (not reproducible).
+- **Required:** A sensitivity analysis showing whether conclusions hold when the weights change.
+
+### D-008 Risk score
+- **Choice:** Code computes the score. Each incident contributes `severity x reliability x recency`, and contributions are combined with a saturating function so many weak incidents cannot outrank one official record by volume alone. A confirmed sanctions match always goes to human review, whatever the score.
+- **Why:** Every point can be traced to an incident. The LLM only extracts structured signals, such as the risk type.
+- **Rejected:** LLM-assigned scores (not reproducible or explainable). A trained classifier (there is no public ground truth for KYC risk, so it would learn our own labels).
+- **Duplicate handling:** An incident takes the reliability of its best source. Extra articles add no risk, which directly tests the risk-inflation claim.
+- **Limitation:** The score is a ranking aid, not a probability of wrongdoing.
+
+## Hallucination controls
+
+### D-009 Grounding check
+- **Choice:** Split each explanation into single claims with cited evidence ids. A separate natural language inference (NLI) model checks each claim against the cited passage, and unsupported claims are dropped and logged.
+- **Why:** A different model is less likely to repeat the generator's mistakes, and it runs locally at no cost per call.
+- **Rejected:** The same LLM checking itself (shared errors). Checking only that a citation exists (does not show that it supports the claim).
+- **Required:** Hand-label a sample of claims to measure the verifier's own errors. Without that, the unsupported-claim rate would be graded by the tool that lowers it.
+
+### D-010 Abstention
+- **Choice:** Two steps. Fixed rules return "insufficient data" when there is no usable evidence or a source failed to load. Otherwise, abstain when calibrated confidence is below a threshold set on the calibration split.
+- **Why:** A failed lookup must never look like a clean result.
+- **Rejected:** Asking the LLM how confident it is and using that value directly (uncalibrated).
+- **Report:** Precision at each coverage level, so the system cannot look good just by abstaining often.
+
+### D-011 Prompt injection
+- **Choice:** Article text is passed as clearly delimited data. The LLM that reads it has no tools and can only return a fixed schema. It cannot change the score, the tier or the review route.
+- **Why:** Limiting what a successful injection can do is more reliable than trying to detect every attack.
+- **Rejected:** Keyword filtering as the only defence.
+- **Remaining risk:** Injected text can still distort the extracted signals. Adversarial tests must measure this.
+
+## Platform
+
+### D-012 Storage
+- **Choice:** PostgreSQL. The audit log and score snapshots are append-only. Each snapshot stores the evidence ids, config hash, data version and git commit.
+- **Why:** An old score can be explained later, even after weights change.
+- **Rejected:** A separate vector database (unnecessary at this scale; revisit if search becomes slow).
+- **Note:** SQLite is allowed for local tests only.
+
+### D-013 Event queue
+- **Choice:** Redis Streams with idempotent consumers, built after the evaluation harness works.
+- **Why:** It is enough for re-scoring on new articles, and the paper's results do not depend on it.
+- **Rejected:** Kafka for now (last in `CLAUDE.md` section 13).
+
+### D-014 Human review
+- **Choice:** High-risk cases pause until an analyst approves or rejects them with a written reason. The analyst's decision is stored beside the system's score and never overwrites it.
+- **Why:** Keeps accountability with a person and preserves disagreements for analysis.
+- **Rejected:** Automatic rejection of clients.
+
+## Evaluation and environment
+
+### D-015 Splits and leakage
+- **Choice:** Split by entity for matching and by incident for news into train, validation, calibration and test. Store a checksum of the test split and have CI fail if it changes.
+- **Why:** Random row splits would put the same company or event in both training and test data and inflate results.
+- **Rejected:** Random row-level splitting.
+
+### D-016 Development environment
+- **Choice:** uv manages Python 3.12 and a lock file. Local models must fit in 6 GB of VRAM (RTX 4050 Laptop).
+- **Why:** One tool pins both the interpreter and the packages.
+- **Found on 2026-12-25:** Git is installed. Python, uv, make and Docker were not found on this machine. `CLAUDE.md` section 6 depends on make and Docker, so they need installing, or those targets need to run inside WSL.
+- **Rejected:** conda (heavier than needed).
+
+### D-019 Pairs snapshot and hidden fields
+- **Choice:** Pin the public `pairs-20251209.json.gz` file by checksum. Hide `id`, `referents` and `datasets` from every matcher.
+- **Why:** The newer grouped dataset needs an access token [6], which makes our results harder for others to reproduce. The hidden fields leak the answer: 19% of matching company pairs share an id or referent, against 0.01% of non-matches.
+- **Rejected:** The grouped dataset, for now. It has official cluster labels, so it is the better choice if OpenSanctions grants us a token.
+- **Trade-off:** We rebuild the clusters ourselves, so some leakage between splits may remain.
+
+### D-020 Split sizes and sampling
+- **Choice:** 50/15/15/20 train, validation, calibration and test, split by cluster. Pairs that cross splits are dropped. Caps are 10,000 / 3,000 / 3,000 / 4,000 pairs, picked by hash.
+- **Why:** 20,000 pairs keeps later LLM runs affordable. Hash selection avoids the file order, whose first 20,000 rows are 96% matches.
+- **Rejected:** Taking the first N rows (skewed). Using all pairs (slow and costly for the LLM stage).
+
+## Open decisions
+
+### D-017 LLM provider and model
+- **Needed to decide:** The budget, and whether a hosted API is allowed.
+- **Until then:** Code against one small provider-neutral interface, pin the exact model version, and cache responses so runs can be reproduced.
+
+### D-018 Tracing tool
+- **Options:** LangSmith (less setup with LangGraph, hosted service) or OpenTelemetry (vendor-neutral, more setup).
+- **Needed to decide:** Whether traces may leave the machine. Structured logging comes first either way.
+
+## Sources
+
+Read as search summaries on 2026-12-25. Read each original before citing it in the paper.
+
+1. NewsAPI pricing: https://newsapi.org/pricing
+2. GDELT DOC 2.0 API: https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/
+3. OpenSanctions licensing: https://www.opensanctions.org/licensing/ and https://www.opensanctions.org/docs/commercial/exemption/
+4. GLEIF open data: https://gleif.org/en/about/open-data
+5. OpenSanctions Pairs paper: https://arxiv.org/abs/2603.11051
+6. OpenSanctions pairs documentation: https://www.opensanctions.org/docs/opensource/pairs/ (read in full)
