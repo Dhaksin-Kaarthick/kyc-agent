@@ -2,10 +2,12 @@ import hashlib
 import subprocess
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from kyc.common.models import CompanyRecord, LabelledPair, Split
 from kyc.evaluation.harness import (
+    Benchmark,
     RunRecord,
     check_config,
     evaluate_matcher,
@@ -13,7 +15,7 @@ from kyc.evaluation.harness import (
     render_table,
     run_matchers,
 )
-from kyc.evaluation.metrics import ClusterPair, bootstrap_weights
+from kyc.evaluation.metrics import ClusterPair, compute_metrics
 from kyc.evaluation.splits import SplitRow
 from kyc.matching.fuzzy import FuzzyMatcher
 
@@ -39,15 +41,23 @@ def _pairs(prefix: str, count: int = 40) -> list[LabelledPair]:
 
 
 CLUSTERS = [ClusterPair(f"c{i // 2}", f"c{i // 2}") for i in range(40)]
-WEIGHTS = bootstrap_weights(CLUSTERS, seed=1, n_resamples=20)
+
+
+def _benchmark(test: list[LabelledPair]) -> Benchmark:
+    return Benchmark(
+        validation=_pairs("v"),
+        test=test,
+        test_clusters=CLUSTERS,
+        test_overlaps_train=[i < 10 for i in range(40)],
+        cross_script=[p for p in _pairs("x") if p.is_match],
+        cross_script_clusters=CLUSTERS[:20],
+    )
 
 
 def _run(repo: Path) -> RunRecord:
     return run_matchers(
         [FuzzyMatcher(transliterate=False), FuzzyMatcher(transliterate=True)],
-        _pairs("v"),
-        _pairs("t"),
-        CLUSTERS,
+        _benchmark(_pairs("t")),
         config={"seed": 1, "n_resamples": 50},
         seed=1,
         n_resamples=50,
@@ -62,8 +72,8 @@ def test_threshold_comes_from_validation_only() -> None:
     matcher = FuzzyMatcher(transliterate=False)
     test = _pairs("t")
     flipped = [p.model_copy(update={"is_match": not p.is_match}) for p in test]
-    first = evaluate_matcher(matcher, _pairs("v"), test, WEIGHTS).result
-    second = evaluate_matcher(matcher, _pairs("v"), flipped, WEIGHTS).result
+    first = evaluate_matcher(matcher, _benchmark(test), seed=1, n_resamples=20).result
+    second = evaluate_matcher(matcher, _benchmark(flipped), seed=1, n_resamples=20).result
     assert first.threshold == second.threshold
     assert first.test != second.test
 
@@ -138,3 +148,16 @@ def test_load_split_rejects_a_flipped_label(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="content"):
         load_split(tmp_path, Split.TEST, rows, digest)
+
+
+def test_extra_checks_use_the_validation_threshold() -> None:
+    matcher = FuzzyMatcher(transliterate=False)
+    benchmark = _benchmark(_pairs("t"))
+    result, scores = evaluate_matcher(matcher, benchmark, seed=1, n_resamples=20)
+    labels = np.array([p.is_match for p in benchmark.test])
+    assert (
+        result.test_f1_no_overlap == compute_metrics(labels[10:], scores[10:], result.threshold).f1
+    )
+    cross = np.array(matcher.score_pairs([(p.left, p.right) for p in benchmark.cross_script]))
+    assert result.cross_script_recall == np.mean(cross >= result.threshold)
+    assert result.cross_script_recall_ci.low <= result.cross_script_recall

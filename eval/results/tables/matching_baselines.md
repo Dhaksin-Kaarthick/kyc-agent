@@ -4,5 +4,9 @@ Dataset `4044cf5f6edb`, split `d4754fafe46c`. Thresholds chosen on validation.
 
 | Matcher | Threshold | Val F1 | Test precision | Test recall | Test F1 (95% CI) | Test FPR |
 |---|---|---|---|---|---|---|
-| fuzzy_raw | 0.913 | 0.930 | 0.960 | 0.891 | 0.924 (0.915-0.932) | 0.037 |
-| fuzzy_translit | 0.913 | 0.937 | 0.956 | 0.901 | 0.928 (0.919-0.936) | 0.041 |
+| fuzzy_raw | 0.913 | 0.930 | 0.960 | 0.891 | 0.924 (0.914-0.934) | 0.037 |
+| fuzzy_translit | 0.913 | 0.937 | 0.956 | 0.901 | 0.928 (0.917-0.938) | 0.041 |
+
+| Test F1 difference | Value (95% CI, paired) |
+|---|---|
+| fuzzy_translit minus fuzzy_raw | +0.0036 (-0.0007 to +0.0076) |

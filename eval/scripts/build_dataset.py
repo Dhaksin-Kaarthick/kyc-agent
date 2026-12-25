@@ -7,6 +7,7 @@ from pathlib import Path
 import yaml
 
 from kyc.common.models import Split
+from kyc.evaluation.challenge import select_cross_script
 from kyc.evaluation.splits import (
     ClusterRow,
     build_clusters,
@@ -76,6 +77,18 @@ def main() -> int:
     )
     print(f"cluster file {state}")
     freeze_files(lock_path, {split: out_dir / f"{split}.jsonl" for split in Split})
+
+    used = {row.pair_id for row in selection.rows}
+    cross = select_cross_script(pairs, clusters, config["seed"], fractions, exclude=used)
+    cross_path, cross_lock = ROOT / config["cross_script_path"], ROOT / config["cross_script_lock"]
+    cross_path.write_text(
+        "".join(raw.pair.model_dump_json() + "\n" for raw in cross), encoding="utf-8", newline="\n"
+    )
+    state = freeze_rows(
+        [cluster_row(raw, clusters) for raw in cross], ROOT / config["cross_script_csv"], cross_lock
+    )
+    freeze_files(cross_lock, {"cross_script": cross_path})
+    print(f"cross-script set {state}: {len(cross)} matches")
 
     print(f"\n{'split':<12}{'rows':>7}{'matches':>9}{'crossing':>10}{'nameless (match/non)':>23}")
     for split in Split:

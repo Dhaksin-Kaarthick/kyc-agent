@@ -135,3 +135,10 @@ def paired_f1_difference(
         _weighted_f1(labels, scores_b, threshold_b, weights)
         - _weighted_f1(labels, scores_a, threshold_a, weights)
     )
+
+
+def bootstrap_recall(scores: FloatArray, threshold: float, weights: FloatArray) -> Interval:
+    """Percentile interval for the share of scores at or above the threshold."""
+    total = weights.sum(axis=1)
+    hits = weights @ (scores >= threshold)
+    return _interval(hits[total > 0] / total[total > 0])

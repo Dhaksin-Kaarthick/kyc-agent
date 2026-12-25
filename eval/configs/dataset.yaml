@@ -7,6 +7,9 @@ manifest_csv: eval/splits/pairs_v2.csv
 manifest_lock: eval/splits/pairs_v2.lock.json
 clusters_csv: eval/splits/pairs_v2.clusters.csv
 clusters_lock: eval/splits/pairs_v2.clusters.lock.json
+cross_script_csv: eval/splits/cross_script_v1.csv
+cross_script_lock: eval/splits/cross_script_v1.lock.json
+cross_script_path: data/processed/cross_script_v1.jsonl
 seed: 20261225
 fractions: {train: 0.50, validation: 0.15, calibration: 0.15, test: 0.20}
 caps: {train: 10000, validation: 3000, calibration: 3000, test: 4000}

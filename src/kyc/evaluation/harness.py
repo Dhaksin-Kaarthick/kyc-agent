@@ -20,12 +20,24 @@ from kyc.evaluation.metrics import (
     MatchMetrics,
     best_f1_threshold,
     bootstrap_f1,
+    bootstrap_recall,
     bootstrap_weights,
     compute_metrics,
     paired_f1_difference,
 )
 from kyc.evaluation.splits import SplitRow
 from kyc.matching.base import Matcher
+
+
+class Benchmark(NamedTuple):
+    """Everything a matcher is evaluated on."""
+
+    validation: Sequence[LabelledPair]
+    test: Sequence[LabelledPair]
+    test_clusters: Sequence[ClusterPair]
+    test_overlaps_train: Sequence[bool]
+    cross_script: Sequence[LabelledPair]
+    cross_script_clusters: Sequence[ClusterPair]
 
 
 class MatcherResult(BaseModel):
@@ -36,6 +48,9 @@ class MatcherResult(BaseModel):
     validation: MatchMetrics
     test: MatchMetrics
     test_f1_ci: Interval
+    test_f1_no_overlap: float
+    cross_script_recall: float
+    cross_script_recall_ci: Interval
     latency_ms_per_pair: float
 
 
@@ -68,19 +83,23 @@ class RunRecord(BaseModel):
     differences: list[Difference]
 
 
+def read_pairs(path: Path, sha256: str) -> list[LabelledPair]:
+    """Read pairs from a file whose content must match the frozen checksum."""
+    content = path.read_bytes()
+    if hashlib.sha256(content).hexdigest() != sha256:
+        raise ValueError(f"{path.name} content differs from the frozen split; run build_dataset.py")
+    return [LabelledPair.model_validate_json(line) for line in content.splitlines()]
+
+
 def load_split(
     processed_dir: Path, split: Split, manifest: Sequence[SplitRow], sha256: str
 ) -> list[LabelledPair]:
     """Read one split's pairs, checking ids and content against the freeze."""
     path = processed_dir / f"{split}.jsonl"
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    with path.open(encoding="utf-8") as handle:
-        pairs = [LabelledPair.model_validate_json(line) for line in handle]
+    pairs = read_pairs(path, sha256)
     frozen = sorted(row.pair_id for row in manifest if row.split == split)
     if sorted(pair.pair_id for pair in pairs) != frozen:
         raise ValueError(f"{path.name} does not match the frozen split; run build_dataset.py")
-    if digest != sha256:
-        raise ValueError(f"{path.name} content differs from the frozen split; run build_dataset.py")
     return pairs
 
 
@@ -94,24 +113,35 @@ def _score(matcher: Matcher, pairs: Sequence[LabelledPair]) -> FloatArray:
 
 
 def evaluate_matcher(
-    matcher: Matcher,
-    validation: Sequence[LabelledPair],
-    test: Sequence[LabelledPair],
-    weights: FloatArray,
+    matcher: Matcher, benchmark: Benchmark, *, seed: int, n_resamples: int
 ) -> Evaluation:
-    """Choose a threshold on validation, then score the test split once."""
-    validation_labels, validation_scores = _labels(validation), _score(matcher, validation)
+    """Choose a threshold on validation, then use it unchanged everywhere else."""
+    validation_labels = _labels(benchmark.validation)
+    validation_scores = _score(matcher, benchmark.validation)
     threshold = best_f1_threshold(validation_labels, validation_scores)
+
     started = time.perf_counter()
-    scores = _score(matcher, test)
-    latency = (time.perf_counter() - started) * 1000 / len(test)
-    labels = _labels(test)
+    scores = _score(matcher, benchmark.test)
+    latency = (time.perf_counter() - started) * 1000 / len(benchmark.test)
+    labels = _labels(benchmark.test)
+    clean = ~np.array(benchmark.test_overlaps_train, dtype=np.bool_)
+
+    cross_scores = _score(matcher, benchmark.cross_script)
+    cross_weights = bootstrap_weights(benchmark.cross_script_clusters, seed, n_resamples)
     result = MatcherResult(
         matcher=matcher.name,
         threshold=threshold,
         validation=compute_metrics(validation_labels, validation_scores, threshold),
         test=compute_metrics(labels, scores, threshold),
-        test_f1_ci=bootstrap_f1(labels, scores, threshold, weights),
+        test_f1_ci=bootstrap_f1(
+            labels,
+            scores,
+            threshold,
+            bootstrap_weights(benchmark.test_clusters, seed, n_resamples),
+        ),
+        test_f1_no_overlap=compute_metrics(labels[clean], scores[clean], threshold).f1,
+        cross_script_recall=float(np.mean(cross_scores >= threshold)),
+        cross_script_recall_ci=bootstrap_recall(cross_scores, threshold, cross_weights),
         latency_ms_per_pair=latency,
     )
     return Evaluation(result, scores)
@@ -147,9 +177,7 @@ def _git(repo: Path, *args: str) -> str | None:
 
 def run_matchers(
     matchers: Sequence[Matcher],
-    validation: Sequence[LabelledPair],
-    test: Sequence[LabelledPair],
-    test_clusters: Sequence[ClusterPair],
+    benchmark: Benchmark,
     *,
     config: dict[str, JsonValue],
     seed: int,
@@ -162,8 +190,10 @@ def run_matchers(
     """Evaluate every matcher, compare each with the baseline, and attach provenance."""
     commit = _git(repo, "rev-parse", "HEAD")
     status = _git(repo, "status", "--porcelain")
-    weights = bootstrap_weights(test_clusters, seed, n_resamples)
-    evaluations = [evaluate_matcher(m, validation, test, weights) for m in matchers]
+    weights = bootstrap_weights(benchmark.test_clusters, seed, n_resamples)
+    evaluations = [
+        evaluate_matcher(m, benchmark, seed=seed, n_resamples=n_resamples) for m in matchers
+    ]
     return RunRecord(
         run_id=datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ"),
         git_commit=commit or "unknown",
@@ -172,7 +202,7 @@ def run_matchers(
         dataset_sha256=dataset_sha256,
         split_sha256=split_sha256,
         results=[evaluation.result for evaluation in evaluations],
-        differences=_differences(baseline, evaluations, _labels(test), weights),
+        differences=_differences(baseline, evaluations, _labels(benchmark.test), weights),
     )
 
 
@@ -201,6 +231,16 @@ def render_table(record: RunRecord) -> str:
             f"| {r.test.recall:.3f} | {r.test.f1:.3f} "
             f"({r.test_f1_ci.low:.3f}-{r.test_f1_ci.high:.3f}) | {fpr} |"
         )
+    lines += [
+        "",
+        "| Matcher | Test F1 without train overlap | Cross-script recall (95% CI) |",
+        "|---|---|---|",
+    ]
+    lines += [
+        f"| {r.matcher} | {r.test_f1_no_overlap:.3f} | {r.cross_script_recall:.3f} "
+        f"({r.cross_script_recall_ci.low:.3f}-{r.cross_script_recall_ci.high:.3f}) |"
+        for r in record.results
+    ]
     lines += ["", "| Test F1 difference | Value (95% CI, paired) |", "|---|---|"]
     lines += [
         f"| {d.candidate} minus {d.baseline} | {d.f1_difference:+.4f} "

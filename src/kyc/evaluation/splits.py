@@ -186,7 +186,7 @@ def verify_manifest(csv_path: Path, lock_path: Path) -> None:
         raise ValueError(f"frozen split {csv_path.name} has changed; create a new version instead")
 
 
-def freeze_files(lock_path: Path, files: Mapping[Split, Path]) -> None:
+def freeze_files(lock_path: Path, files: Mapping[str, Path]) -> None:
     """Record each split file's checksum on first build; raise if a later build differs.
 
     The manifest fixes which pairs are in a split. This also fixes their names and labels,
@@ -194,7 +194,7 @@ def freeze_files(lock_path: Path, files: Mapping[Split, Path]) -> None:
     """
     lock = json.loads(lock_path.read_text(encoding="utf-8"))
     found = {
-        str(split): hashlib.sha256(path.read_bytes()).hexdigest() for split, path in files.items()
+        str(name): hashlib.sha256(path.read_bytes()).hexdigest() for name, path in files.items()
     }
     if "files" not in lock:
         lock["files"] = found
