@@ -176,7 +176,7 @@ def verify_manifest(csv_path: Path, lock_path: Path) -> None     # raises ValueE
 - Assignment: the first 8 bytes of `sha256(f"{seed}:{cluster}")` mapped to [0, 1), compared with cumulative fractions.
 - A pair whose sides fall in different splits is dropped.
 - Identical raw lines share a `pair_id`; keep one.
-- Sampling: within each split, keep the pairs with the smallest `sha256(f"{seed}:{pair_id}")` up to the cap. This ignores file order and needs no balancing.
+- Sampling: within each split and label, keep the pairs with the smallest `sha256(f"{seed}:{pair_id}")`, half the cap for matches and half for non-matches (changed 2026-12-25, see D-020).
 - Config: seed `20261225`; fractions 0.50 / 0.15 / 0.15 / 0.20; caps 10,000 / 3,000 / 3,000 / 4,000.
 
 - [ ] **Step 1: Write failing tests:**

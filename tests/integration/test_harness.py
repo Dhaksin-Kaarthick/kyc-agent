@@ -1,0 +1,129 @@
+import hashlib
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from kyc.common.models import CompanyRecord, LabelledPair, Split
+from kyc.evaluation.harness import (
+    RunRecord,
+    evaluate_matcher,
+    load_split,
+    render_table,
+    run_matchers,
+)
+from kyc.evaluation.splits import SplitRow
+from kyc.matching.fuzzy import FuzzyMatcher
+
+
+def _record(name: str) -> CompanyRecord:
+    return CompanyRecord(names=(name,), countries=(), registration_numbers=())
+
+
+def _pairs(prefix: str, count: int = 40) -> list[LabelledPair]:
+    pairs = []
+    for i in range(count):
+        match = i % 2 == 0
+        right = f"Company {i} Ltd" if match else f"Zebra {i * 7919} Holdings"
+        pairs.append(
+            LabelledPair(
+                pair_id=f"{prefix}{i}",
+                left=_record(f"Company {i}"),
+                right=_record(right),
+                is_match=match,
+            )
+        )
+    return pairs
+
+
+CLUSTERS = [f"c{i // 2}" for i in range(40)]
+
+
+def _run(repo: Path) -> RunRecord:
+    return run_matchers(
+        [FuzzyMatcher(transliterate=False)],
+        _pairs("v"),
+        _pairs("t"),
+        CLUSTERS,
+        config={"seed": 1, "n_resamples": 50},
+        seed=1,
+        n_resamples=50,
+        dataset_sha256="d" * 64,
+        split_sha256="s" * 64,
+        repo=repo,
+    )
+
+
+def test_threshold_comes_from_validation_only() -> None:
+    matcher = FuzzyMatcher(transliterate=False)
+    test = _pairs("t")
+    flipped = [p.model_copy(update={"is_match": not p.is_match}) for p in test]
+    first = evaluate_matcher(matcher, _pairs("v"), test, CLUSTERS, seed=1, n_resamples=20)
+    second = evaluate_matcher(matcher, _pairs("v"), flipped, CLUSTERS, seed=1, n_resamples=20)
+    assert first.threshold == second.threshold
+    assert first.test != second.test
+
+
+def test_run_is_repeatable(tmp_path: Path) -> None:
+    volatile = {"run_id": True, "results": {"__all__": {"latency_ms_per_pair"}}}
+    assert _run(tmp_path).model_dump(exclude=volatile) == _run(tmp_path).model_dump(
+        exclude=volatile
+    )
+
+
+def test_run_record_has_provenance(tmp_path: Path) -> None:
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=tmp_path, check=True, capture_output=True, text=True
+        ).stdout.strip()
+
+    git("init")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-m", "x")
+    record = _run(tmp_path)
+    assert record.git_commit == git("rev-parse", "HEAD")
+    assert record.git_dirty is False
+    assert record.config == {"seed": 1, "n_resamples": 50}
+    assert (record.dataset_sha256, record.split_sha256) == ("d" * 64, "s" * 64)
+    (tmp_path / "new.txt").write_text("x", encoding="utf-8")
+    assert _run(tmp_path).git_dirty is True
+
+
+def test_table_omits_latency_and_run_id(tmp_path: Path) -> None:
+    record = _run(tmp_path)
+    changed = record.model_copy(
+        update={
+            "run_id": "other",
+            "git_commit": "other",
+            "results": [
+                r.model_copy(update={"latency_ms_per_pair": 999.0}) for r in record.results
+            ],
+        }
+    )
+    assert render_table(record) == render_table(changed)
+    assert "fuzzy_raw" in render_table(record)
+
+
+def _write_split(path: Path, pairs: list[LabelledPair]) -> str:
+    path.write_bytes("".join(p.model_dump_json() + "\n" for p in pairs).encode())
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_load_split_rejects_stale_files(tmp_path: Path) -> None:
+    pairs = _pairs("t", 2)
+    digest = _write_split(tmp_path / "test.jsonl", pairs)
+    rows = [SplitRow("t0", Split.TEST, "a"), SplitRow("t1", Split.TEST, "b")]
+    loaded, clusters = load_split(tmp_path, Split.TEST, rows, digest)
+    assert (loaded, clusters) == (pairs, ["a", "b"])
+    with pytest.raises(ValueError, match="build_dataset"):
+        load_split(tmp_path, Split.TEST, rows[:1], digest)
+
+
+def test_load_split_rejects_a_flipped_label(tmp_path: Path) -> None:
+    pairs = _pairs("t", 2)
+    digest = _write_split(tmp_path / "test.jsonl", pairs)
+    rows = [SplitRow("t0", Split.TEST, "a"), SplitRow("t1", Split.TEST, "b")]
+    _write_split(
+        tmp_path / "test.jsonl", [pairs[0].model_copy(update={"is_match": False}), pairs[1]]
+    )
+    with pytest.raises(ValueError, match="content"):
+        load_split(tmp_path, Split.TEST, rows, digest)
