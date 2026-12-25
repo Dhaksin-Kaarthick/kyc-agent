@@ -1,6 +1,7 @@
 # Incident-Aware Agentic KYC Risk Scoring
 
-See `CLAUDE.md` for the project brief and `DECISIONS.md` for design choices.
+See `CLAUDE.md` for the project brief, `DECISIONS.md` for design choices and `docs/RESULTS_LOG.md` for
+results before and after each change.
 
 ```
 make setup      # install dependencies
