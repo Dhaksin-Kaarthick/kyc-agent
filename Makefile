@@ -1,7 +1,10 @@
-.PHONY: setup lint test eval reproduce
+.PHONY: setup setup-ml lint test eval reproduce
 
 setup:
 	uv sync --locked
+
+setup-ml:
+	uv sync --locked --group ml
 
 lint:
 	uv run ruff check .

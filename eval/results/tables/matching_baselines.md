@@ -7,6 +7,11 @@ Dataset `4044cf5f6edb`, split `d4754fafe46c`. Thresholds chosen on validation.
 | fuzzy_raw | 0.913 | 0.930 | 0.960 | 0.891 | 0.924 (0.914-0.934) | 0.037 |
 | fuzzy_translit | 0.913 | 0.937 | 0.956 | 0.901 | 0.928 (0.917-0.938) | 0.041 |
 
+| Matcher | Test F1 without train overlap | Cross-script recall (95% CI) |
+|---|---|---|
+| fuzzy_raw | 0.925 | 0.000 (0.000-0.000) |
+| fuzzy_translit | 0.928 | 0.259 (0.207-0.318) |
+
 | Test F1 difference | Value (95% CI, paired) |
 |---|---|
 | fuzzy_translit minus fuzzy_raw | +0.0036 (-0.0007 to +0.0076) |

@@ -26,6 +26,10 @@ dev = [
     "ruff>=0.17.8",
     "types-pyyaml>=6.0.12.20261223",
 ]
+ml = [
+    "sentence-transformers[train]>=6,<7",
+    "torch==2.16.0",
+]
 
 [tool.ruff]
 line-length = 100
@@ -41,7 +45,7 @@ mypy_path = "src"
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["anyascii"]
+module = ["anyascii", "sentence_transformers.*", "torch.*", "datasets.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -52,3 +56,11 @@ markers = ["data: needs the downloaded dataset file"]
 [tool.coverage.report]
 fail_under = 80
 show_missing = true
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu132" }
