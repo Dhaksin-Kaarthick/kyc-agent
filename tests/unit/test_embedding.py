@@ -1,3 +1,4 @@
+import os
 import sys
 from collections.abc import Sequence
 
@@ -86,5 +87,7 @@ def test_no_usable_names_at_all() -> None:
 
 def test_missing_ml_group_names_the_fix(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    monkeypatch.delenv("USE_HUB_KERNELS", raising=False)
     with pytest.raises(RuntimeError, match="make setup-ml"):
         load_encoder("any/model", None, "", 8)
+    assert os.environ["USE_HUB_KERNELS"] == "NO"

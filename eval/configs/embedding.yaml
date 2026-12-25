@@ -12,6 +12,7 @@ candidates:
     model: sentence-transformers/LaBSE
     revision: 836121a0533e5664b21c7aacc5d22951f2b8b25b
     prefix: ""
+chosen: labse  # highest validation F1, see selection_table (D-023)
 encode_batch_size: 256
 model_cache: data/hf
 selection_table: eval/results/tables/embedding_selection.md
@@ -22,4 +23,5 @@ training:
   learning_rate: 0.00002
   margin: 0.5
   max_seq_length: 64
+  freeze_token_embeddings: true  # LaBSE does not fit in 6 GB otherwise
   output_dir: data/models/tuned

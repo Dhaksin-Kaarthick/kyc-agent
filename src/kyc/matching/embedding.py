@@ -1,5 +1,6 @@
 """Match company names by the similarity of their multilingual embeddings."""
 
+import os
 import unicodedata
 from collections.abc import Sequence
 from typing import Protocol
@@ -54,8 +55,18 @@ class EmbeddingMatcher:
         return [score(left, right) for left, right in sides]
 
 
+def disable_hub_code() -> None:
+    """Stop transformers from fetching and running extra compiled code from the Hub.
+
+    It would be an unpinned download, so results could change without any change here.
+    Must run before transformers is imported.
+    """
+    os.environ["USE_HUB_KERNELS"] = "NO"
+
+
 class _SentenceEncoder:
     def __init__(self, model: str, revision: str | None, prefix: str, batch_size: int) -> None:
+        disable_hub_code()
         try:
             from sentence_transformers import SentenceTransformer
         except ImportError as error:

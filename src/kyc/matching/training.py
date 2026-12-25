@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict
 from rapidfuzz import fuzz
 
 from kyc.common.models import LabelledPair
-from kyc.matching.embedding import usable_names
+from kyc.matching.embedding import disable_hub_code, usable_names
 from kyc.matching.normalise import normalise_name
 
 
@@ -62,6 +62,7 @@ class TrainingConfig(BaseModel):
     learning_rate: float
     margin: float
     max_seq_length: int
+    freeze_token_embeddings: bool
 
 
 def fine_tune(
@@ -74,6 +75,7 @@ def fine_tune(
     out: Path,
 ) -> list[Path]:
     """Fine-tune on ``examples`` and return one checkpoint folder per epoch, in order."""
+    disable_hub_code()
     try:
         from datasets import Dataset
         from sentence_transformers import (
@@ -89,6 +91,12 @@ def fine_tune(
     set_seed(seed)
     encoder = SentenceTransformer(model, revision=revision)
     encoder.max_seq_length = config.max_seq_length
+    if config.freeze_token_embeddings:
+        frozen = [p for name, p in encoder.named_parameters() if "word_embeddings" in name]
+        if not frozen:
+            raise ValueError(f"no word embeddings found to freeze in {model}")
+        for parameter in frozen:
+            parameter.requires_grad = False
     data = Dataset.from_dict(
         {
             "left": [prefix + e.left for e in examples],
