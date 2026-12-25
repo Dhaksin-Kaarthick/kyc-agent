@@ -37,6 +37,8 @@ for the same wrongdoing are one incident, even years apart.
 
 Before you write `same`, ask: *which words prove it?* If you cannot point to them, write `not_sure`.
 
+If one article reports no wrongdoing at all, write `not_sure`: there is nothing to compare.
+
 ### Q3. What stage is each article at?
 
 Answer once for A and once for B. Choose the latest stage the article reports.
@@ -58,9 +60,11 @@ Answer only when Q2 is `same`. Otherwise write `skip`.
 |---|---|
 | `copy` | The text is the same or nearly the same |
 | `rewrite` | Different words, but the same facts, numbers and quotes, and nothing new |
-| `independent` | It adds its own facts, such as a new witness, number or quote |
-| `follow_up` | It reports a later stage or a new development |
+| `independent` | The same news, but it adds its own facts, such as a new witness, number or quote |
+| `follow_up` | It reports something that happened later, such as a new stage, a second fine or a ruling |
 | `not_sure` | You cannot tell |
+
+If `follow_up` and `independent` both seem right, choose `follow_up`.
 
 ## Special cases
 
@@ -73,7 +77,7 @@ Answer only when Q2 is `same`. Otherwise write `skip`.
 
 ## Practice
 
-Open `practice_pairs.csv` and fill in the ten examples **before** you open `practice_answers.md`.
+Open `practice.xlsx` and answer the 12 questions **before** you open `practice_answers.md`.
 If your answer differs, read the reason. If you still disagree, tell us: the rule may need fixing.
 
 ## The real task
@@ -81,7 +85,8 @@ If your answer differs, read the reason. If you still disagree, tell us: the rul
 1. Each person gets their own copy of the sheet with the same 50 pairs.
 2. Both fill it in alone.
 3. We calculate how often you agree, using a score called Cohen's kappa, which allows for agreement
-   by luck. Below 0.7, we improve this guide and label again.
+   by luck. The main score is on Q2, and `skip` counts as one of its answers. Below 0.7, we improve
+   this guide and label again.
 4. You then discuss the pairs where you differed and settle on one answer.
 
 We store links, titles, dates and labels. We never store the article text, because of copyright.
