@@ -1,4 +1,5 @@
 matchers: [fuzzy_raw, fuzzy_translit]
+baseline: fuzzy_raw
 seed: 20261225
 n_resamples: 1000
 runs_dir: eval/results/runs

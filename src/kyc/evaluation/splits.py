@@ -2,12 +2,14 @@
 
 import csv
 import hashlib
+import io
 import json
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
 from kyc.common.models import CompanyRecord, Split
+from kyc.evaluation.metrics import ClusterPair
 from kyc.ingestion.opensanctions_pairs import RawPair
 from kyc.matching.normalise import normalise_name
 
@@ -18,6 +20,14 @@ class SplitRow(NamedTuple):
     pair_id: str
     split: Split
     cluster: str
+
+
+class ClusterRow(NamedTuple):
+    """Both sides' hashed clusters for one pair."""
+
+    pair_id: str
+    left: str
+    right: str
 
 
 class Selection(NamedTuple):
@@ -64,6 +74,12 @@ def build_clusters(pairs: Iterable[RawPair]) -> dict[str, str]:
         if raw.pair.is_match:
             union((*raw.left_ids, *raw.right_ids))
     return {node: find(node) for node in parent}
+
+
+def cluster_row(raw: RawPair, clusters: Mapping[str, str]) -> ClusterRow:
+    """The publishable clusters of both sides of a pair."""
+    left, right = (cluster_key(clusters[min(ids)]) for ids in (raw.left_ids, raw.right_ids))
+    return ClusterRow(raw.pair.pair_id, left, right)
 
 
 def assign_split(cluster: str, seed: int, fractions: Mapping[Split, float]) -> Split:
@@ -136,12 +152,21 @@ def select_rows(
 
 def write_manifest(rows: Sequence[SplitRow], csv_path: Path, lock_path: Path) -> None:
     """Freeze ``rows``: write the manifest and the checksum that guards it."""
+    _write_locked(_csv_bytes(SplitRow._fields, rows), len(rows), csv_path, lock_path)
+
+
+def _csv_bytes(fields: Sequence[str], rows: Iterable[Sequence[str]]) -> bytes:
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(fields)
+    writer.writerows(rows)
+    return buffer.getvalue().encode()
+
+
+def _write_locked(content: bytes, count: int, csv_path: Path, lock_path: Path) -> None:
     csv_path.parent.mkdir(parents=True, exist_ok=True)
-    with csv_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow(SplitRow._fields)
-        writer.writerows(rows)
-    lock = {"sha256": hashlib.sha256(csv_path.read_bytes()).hexdigest(), "rows": len(rows)}
+    csv_path.write_bytes(content)
+    lock = {"sha256": hashlib.sha256(content).hexdigest(), "rows": count}
     lock_path.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
@@ -176,3 +201,23 @@ def freeze_files(lock_path: Path, files: Mapping[Split, Path]) -> None:
         lock_path.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8", newline="\n")
     elif lock["files"] != found:
         raise ValueError("split file content differs from the frozen checksums")
+
+
+def freeze_rows(rows: Sequence[ClusterRow], csv_path: Path, lock_path: Path) -> str:
+    """Write rows on first build; afterwards require an identical result."""
+    content = _csv_bytes(ClusterRow._fields, rows)
+    if not csv_path.exists():
+        _write_locked(content, len(rows), csv_path, lock_path)
+        return "written"
+    verify_manifest(csv_path, lock_path)
+    if csv_path.read_bytes() != content:
+        raise ValueError(f"regenerated rows differ from the frozen file {csv_path.name}")
+    return "verified"
+
+
+def read_clusters(csv_path: Path) -> dict[str, ClusterPair]:
+    """Both clusters of every pair, by pair id."""
+    with csv_path.open(encoding="utf-8", newline="") as handle:
+        return {
+            row["pair_id"]: ClusterPair(row["left"], row["right"]) for row in csv.DictReader(handle)
+        }

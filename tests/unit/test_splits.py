@@ -6,10 +6,13 @@ import pytest
 
 from kyc.common.models import CompanyRecord, LabelledPair, Split
 from kyc.evaluation.splits import (
+    ClusterRow,
     assign_split,
     build_clusters,
     cluster_key,
     freeze_files,
+    freeze_rows,
+    read_clusters,
     select_rows,
     select_with_drops,
     verify_manifest,
@@ -151,3 +154,13 @@ def test_pairs_with_a_nameless_side_are_excluded_and_counted(names: tuple[str, .
     assert {row.pair_id for row in selection.rows} == {raw.pair.pair_id for raw in named}
     assert selection.nameless[Split.TRAIN, True] == 1
     assert sum(selection.nameless.values()) == 1
+
+
+def test_frozen_rows_are_written_once_then_verified(tmp_path: Path) -> None:
+    csv_path, lock_path = tmp_path / "c.csv", tmp_path / "c.lock.json"
+    rows = [ClusterRow("p1", "a", "b"), ClusterRow("p2", "c", "c")]
+    assert freeze_rows(rows, csv_path, lock_path) == "written"
+    assert freeze_rows(rows, csv_path, lock_path) == "verified"
+    assert read_clusters(csv_path) == {"p1": ("a", "b"), "p2": ("c", "c")}
+    with pytest.raises(ValueError, match="frozen"):
+        freeze_rows(rows[:1], csv_path, lock_path)

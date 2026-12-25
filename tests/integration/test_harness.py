@@ -7,11 +7,13 @@ import pytest
 from kyc.common.models import CompanyRecord, LabelledPair, Split
 from kyc.evaluation.harness import (
     RunRecord,
+    check_config,
     evaluate_matcher,
     load_split,
     render_table,
     run_matchers,
 )
+from kyc.evaluation.metrics import ClusterPair, bootstrap_weights
 from kyc.evaluation.splits import SplitRow
 from kyc.matching.fuzzy import FuzzyMatcher
 
@@ -36,12 +38,13 @@ def _pairs(prefix: str, count: int = 40) -> list[LabelledPair]:
     return pairs
 
 
-CLUSTERS = [f"c{i // 2}" for i in range(40)]
+CLUSTERS = [ClusterPair(f"c{i // 2}", f"c{i // 2}") for i in range(40)]
+WEIGHTS = bootstrap_weights(CLUSTERS, seed=1, n_resamples=20)
 
 
 def _run(repo: Path) -> RunRecord:
     return run_matchers(
-        [FuzzyMatcher(transliterate=False)],
+        [FuzzyMatcher(transliterate=False), FuzzyMatcher(transliterate=True)],
         _pairs("v"),
         _pairs("t"),
         CLUSTERS,
@@ -51,6 +54,7 @@ def _run(repo: Path) -> RunRecord:
         dataset_sha256="d" * 64,
         split_sha256="s" * 64,
         repo=repo,
+        baseline="fuzzy_raw",
     )
 
 
@@ -58,8 +62,8 @@ def test_threshold_comes_from_validation_only() -> None:
     matcher = FuzzyMatcher(transliterate=False)
     test = _pairs("t")
     flipped = [p.model_copy(update={"is_match": not p.is_match}) for p in test]
-    first = evaluate_matcher(matcher, _pairs("v"), test, CLUSTERS, seed=1, n_resamples=20)
-    second = evaluate_matcher(matcher, _pairs("v"), flipped, CLUSTERS, seed=1, n_resamples=20)
+    first = evaluate_matcher(matcher, _pairs("v"), test, WEIGHTS).result
+    second = evaluate_matcher(matcher, _pairs("v"), flipped, WEIGHTS).result
     assert first.threshold == second.threshold
     assert first.test != second.test
 
@@ -101,6 +105,14 @@ def test_table_omits_latency_and_run_id(tmp_path: Path) -> None:
     )
     assert render_table(record) == render_table(changed)
     assert "fuzzy_raw" in render_table(record)
+    assert [d.candidate for d in record.differences] == ["fuzzy_translit"]
+
+
+def test_table_refuses_run_with_other_config(tmp_path: Path) -> None:
+    record = _run(tmp_path)
+    check_config(record, {"seed": 1, "n_resamples": 50})
+    with pytest.raises(ValueError, match="run_matching"):
+        check_config(record, {"seed": 2, "n_resamples": 50})
 
 
 def _write_split(path: Path, pairs: list[LabelledPair]) -> str:
@@ -112,8 +124,7 @@ def test_load_split_rejects_stale_files(tmp_path: Path) -> None:
     pairs = _pairs("t", 2)
     digest = _write_split(tmp_path / "test.jsonl", pairs)
     rows = [SplitRow("t0", Split.TEST, "a"), SplitRow("t1", Split.TEST, "b")]
-    loaded, clusters = load_split(tmp_path, Split.TEST, rows, digest)
-    assert (loaded, clusters) == (pairs, ["a", "b"])
+    assert load_split(tmp_path, Split.TEST, rows, digest) == pairs
     with pytest.raises(ValueError, match="build_dataset"):
         load_split(tmp_path, Split.TEST, rows[:1], digest)
 

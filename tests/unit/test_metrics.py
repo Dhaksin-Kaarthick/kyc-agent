@@ -1,7 +1,14 @@
 import numpy as np
 import pytest
 
-from kyc.evaluation.metrics import best_f1_threshold, bootstrap_f1, compute_metrics
+from kyc.evaluation.metrics import (
+    ClusterPair,
+    best_f1_threshold,
+    bootstrap_f1,
+    bootstrap_weights,
+    compute_metrics,
+    paired_f1_difference,
+)
 
 LABELS = np.array([True, True, False, False])
 SCORES = np.array([0.9, 0.4, 0.6, 0.1])
@@ -44,20 +51,64 @@ def test_threshold_maximises_f1() -> None:
     assert best_f1_threshold(labels, scores) == brute
 
 
-def test_bootstrap_is_repeatable() -> None:
+def _data(n: int = 200) -> tuple[np.ndarray, np.ndarray]:
     rng = np.random.default_rng(1)
-    labels = rng.random(200) < 0.5
-    scores = rng.random(200) * 0.7 + labels * 0.3
-    clusters = [f"c{i % 60}" for i in range(200)]
-    first = bootstrap_f1(labels, scores, clusters, 0.5, seed=7, n_resamples=200)
-    assert first == bootstrap_f1(labels, scores, clusters, 0.5, seed=7, n_resamples=200)
-    assert first.low <= compute_metrics(labels, scores, 0.5).f1 <= first.high
+    labels = rng.random(n) < 0.5
+    return labels, rng.random(n) * 0.7 + labels * 0.3
 
 
-def test_bootstrap_resamples_clusters_not_pairs() -> None:
-    # Only one cluster: every resample is the whole data set, so the interval has no width.
-    interval = bootstrap_f1(LABELS, SCORES, ["c"] * 4, 0.5, seed=0, n_resamples=50)
-    assert interval.low == interval.high == 0.5
+def test_bootstrap_is_repeatable() -> None:
+    labels, scores = _data()
+    clusters = [ClusterPair(f"c{i % 60}", f"c{i % 60}") for i in range(200)]
+    weights = bootstrap_weights(clusters, seed=7, n_resamples=200)
+    assert np.array_equal(weights, bootstrap_weights(clusters, seed=7, n_resamples=200))
+    interval = bootstrap_f1(labels, scores, 0.5, weights)
+    assert interval.low <= compute_metrics(labels, scores, 0.5).f1 <= interval.high
+
+
+def test_match_weight_is_single_cluster_count() -> None:
+    weights = bootstrap_weights([ClusterPair(c, c) for c in "abc"], seed=0, n_resamples=100)
+    # One pair per cluster, so each resample's weights are the cluster counts and sum to 3.
+    assert (weights.sum(axis=1) == 3).all()
+    assert weights.max() > 1
+
+
+def test_pair_weight_is_product_of_cluster_counts() -> None:
+    pairs = [ClusterPair("a", "a"), ClusterPair("b", "b"), ClusterPair("a", "b")]
+    weights = bootstrap_weights(pairs, seed=0, n_resamples=100)
+    assert np.array_equal(weights[:, 2], weights[:, 0] * weights[:, 1])
+
+
+def test_shared_right_cluster_widens_interval() -> None:
+    labels, scores = _data()
+    ids = [f"c{i}" for i in range(200)]
+    own = [ClusterPair(c, c if m else f"r{c}") for c, m in zip(ids, labels, strict=True)]
+    hub = [ClusterPair(c, c if m else "hub") for c, m in zip(ids, labels, strict=True)]
+    widths = []
+    for clusters in (own, hub):
+        interval = bootstrap_f1(labels, scores, 0.5, bootstrap_weights(clusters, 3, 500))
+        widths.append(interval.high - interval.low)
+    assert widths[1] > widths[0]
+
+
+def test_paired_difference_of_identical_scores_is_zero() -> None:
+    labels, scores = _data()
+    weights = bootstrap_weights([ClusterPair(f"c{i}", f"c{i}") for i in range(200)], 3, 50)
+    interval = paired_f1_difference(labels, scores, 0.5, scores, 0.5, weights)
+    assert interval.low == interval.high == 0.0
+
+
+def test_paired_difference_is_candidate_minus_baseline() -> None:
+    labels, scores = _data()
+    weights = bootstrap_weights([ClusterPair(f"c{i}", f"c{i}") for i in range(200)], 3, 50)
+    perfect = labels.astype(np.float64)
+    assert paired_f1_difference(labels, scores, 0.5, perfect, 0.5, weights).low > 0
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+def test_non_finite_scores_raise(bad: float) -> None:
+    with pytest.raises(ValueError, match="finite"):
+        compute_metrics(np.array([True, False]), np.array([0.1, bad]), 0.5)
 
 
 @pytest.mark.parametrize(

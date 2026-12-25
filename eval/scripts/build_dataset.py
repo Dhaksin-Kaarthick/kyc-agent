@@ -8,8 +8,11 @@ import yaml
 
 from kyc.common.models import Split
 from kyc.evaluation.splits import (
+    ClusterRow,
     build_clusters,
+    cluster_row,
     freeze_files,
+    freeze_rows,
     read_manifest,
     select_with_drops,
     verify_manifest,
@@ -26,16 +29,14 @@ def main() -> int:
     fractions = {Split(name): value for name, value in config["fractions"].items()}
     caps = {Split(name): value for name, value in config["caps"].items()}
 
-    print("pass 1/3: clustering")
-    clusters = build_clusters(iter_company_pairs(path))
+    print("reading company pairs")
+    pairs = list(iter_company_pairs(path))
+    clusters = build_clusters(pairs)
     sizes = Counter(clusters.values())
     largest = max(sizes.values()) / len(clusters)
     print(f"  {len(clusters)} ids, {len(sizes)} clusters, largest holds {largest:.2%} of ids")
 
-    print("pass 2/3: splitting and sampling")
-    selection = select_with_drops(
-        iter_company_pairs(path), clusters, config["seed"], fractions, caps
-    )
+    selection = select_with_drops(pairs, clusters, config["seed"], fractions, caps)
 
     csv_path, lock_path = ROOT / config["manifest_csv"], ROOT / config["manifest_lock"]
     if csv_path.exists():
@@ -48,7 +49,6 @@ def main() -> int:
         write_manifest(selection.rows, csv_path, lock_path)
         print("manifest written")
 
-    print("pass 3/3: writing split files")
     wanted = {row.pair_id: row.split for row in selection.rows}
     out_dir = ROOT / config["processed_dir"]
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -58,17 +58,23 @@ def main() -> int:
     }
     rows: Counter[Split] = Counter()
     matches: Counter[Split] = Counter()
+    cluster_rows: list[ClusterRow] = []
     try:
-        for raw in iter_company_pairs(path):
+        for raw in pairs:
             split = wanted.pop(raw.pair.pair_id, None)
             if split is None:
                 continue
             handles[split].write(raw.pair.model_dump_json() + "\n")
+            cluster_rows.append(cluster_row(raw, clusters))
             rows[split] += 1
             matches[split] += raw.pair.is_match
     finally:
         for handle in handles.values():
             handle.close()
+    state = freeze_rows(
+        sorted(cluster_rows), ROOT / config["clusters_csv"], ROOT / config["clusters_lock"]
+    )
+    print(f"cluster file {state}")
     freeze_files(lock_path, {split: out_dir / f"{split}.jsonl" for split in Split})
 
     print(f"\n{'split':<12}{'rows':>7}{'matches':>9}{'crossing':>10}{'nameless (match/non)':>23}")

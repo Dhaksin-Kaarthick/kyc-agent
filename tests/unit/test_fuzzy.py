@@ -9,6 +9,11 @@ def _company(*names: str) -> CompanyRecord:
     return CompanyRecord(names=names, countries=(), registration_numbers=())
 
 
+def _score(matcher: FuzzyMatcher, left: CompanyRecord, right: CompanyRecord) -> float:
+    [value] = matcher.score_pairs([(left, right)])
+    return value
+
+
 RAW = FuzzyMatcher(transliterate=False)
 TRANSLIT = FuzzyMatcher(transliterate=True)
 
@@ -18,15 +23,15 @@ def test_matcher_names() -> None:
 
 
 def test_identical_names_score_one() -> None:
-    assert RAW.score(_company("Acme Ltd"), _company("Acme Ltd")) == 1.0
+    assert _score(RAW, _company("Acme Ltd"), _company("Acme Ltd")) == 1.0
 
 
 def test_word_order_and_punctuation_are_ignored() -> None:
-    assert RAW.score(_company("Bank, SMP"), _company("SMP BANK")) == 1.0
+    assert _score(RAW, _company("Bank, SMP"), _company("SMP BANK")) == 1.0
 
 
 def test_best_alias_wins() -> None:
-    assert RAW.score(_company("Zzz", "Acme"), _company("Qqq", "ACME")) == 1.0
+    assert _score(RAW, _company("Zzz", "Acme"), _company("Qqq", "ACME")) == 1.0
 
 
 @pytest.mark.parametrize(
@@ -35,18 +40,18 @@ def test_best_alias_wins() -> None:
 def test_missing_or_punctuation_only_name_scores_zero(
     left: tuple[str, ...], right: tuple[str, ...]
 ) -> None:
-    assert RAW.score(_company(*left), _company(*right)) == 0.0
+    assert _score(RAW, _company(*left), _company(*right)) == 0.0
 
 
 def test_score_is_symmetric() -> None:
     left, right = _company("Acme Holdings", "AH"), _company("Acme Holding Group")
-    assert RAW.score(left, right) == RAW.score(right, left)
+    assert _score(RAW, left, right) == _score(RAW, right, left)
 
 
 def test_cyrillic_name_needs_transliteration() -> None:
     cyrillic, latin = _company("СМП БАНК"), _company("SMP BANK")
-    assert TRANSLIT.score(cyrillic, latin) >= 0.9
-    assert RAW.score(cyrillic, latin) < 0.5
+    assert _score(TRANSLIT, cyrillic, latin) >= 0.9
+    assert _score(RAW, cyrillic, latin) < 0.5
 
 
 def test_combining_marks_do_not_split_words() -> None:

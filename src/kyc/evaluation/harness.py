@@ -6,6 +6,7 @@ import time
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 from pydantic import BaseModel, JsonValue
@@ -13,12 +14,15 @@ from pydantic import BaseModel, JsonValue
 from kyc.common.models import LabelledPair, Split
 from kyc.evaluation.metrics import (
     BoolArray,
+    ClusterPair,
     FloatArray,
     Interval,
     MatchMetrics,
     best_f1_threshold,
     bootstrap_f1,
+    bootstrap_weights,
     compute_metrics,
+    paired_f1_difference,
 )
 from kyc.evaluation.splits import SplitRow
 from kyc.matching.base import Matcher
@@ -35,6 +39,22 @@ class MatcherResult(BaseModel):
     latency_ms_per_pair: float
 
 
+class Difference(BaseModel):
+    """Test F1 of a candidate minus the baseline, on shared resamples."""
+
+    baseline: str
+    candidate: str
+    f1_difference: float
+    ci: Interval
+
+
+class Evaluation(NamedTuple):
+    """A result plus the raw test scores needed for paired comparisons."""
+
+    result: MatcherResult
+    test_scores: FloatArray
+
+
 class RunRecord(BaseModel):
     """Results plus everything needed to reproduce them."""
 
@@ -45,53 +65,79 @@ class RunRecord(BaseModel):
     dataset_sha256: str
     split_sha256: str
     results: list[MatcherResult]
+    differences: list[Difference]
 
 
 def load_split(
     processed_dir: Path, split: Split, manifest: Sequence[SplitRow], sha256: str
-) -> tuple[list[LabelledPair], list[str]]:
-    """Read one split's pairs and their clusters, checking ids and content against the freeze."""
+) -> list[LabelledPair]:
+    """Read one split's pairs, checking ids and content against the freeze."""
     path = processed_dir / f"{split}.jsonl"
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     with path.open(encoding="utf-8") as handle:
         pairs = [LabelledPair.model_validate_json(line) for line in handle]
-    cluster_of = {row.pair_id: row.cluster for row in manifest if row.split == split}
-    if sorted(pair.pair_id for pair in pairs) != sorted(cluster_of):
+    frozen = sorted(row.pair_id for row in manifest if row.split == split)
+    if sorted(pair.pair_id for pair in pairs) != frozen:
         raise ValueError(f"{path.name} does not match the frozen split; run build_dataset.py")
     if digest != sha256:
         raise ValueError(f"{path.name} content differs from the frozen split; run build_dataset.py")
-    return pairs, [cluster_of[pair.pair_id] for pair in pairs]
+    return pairs
 
 
-def _score(matcher: Matcher, pairs: Sequence[LabelledPair]) -> tuple[BoolArray, FloatArray]:
-    labels = np.array([pair.is_match for pair in pairs], dtype=np.bool_)
-    scores = np.array([matcher.score(p.left, p.right) for p in pairs], dtype=np.float64)
-    return labels, scores
+def _labels(pairs: Sequence[LabelledPair]) -> BoolArray:
+    return np.array([pair.is_match for pair in pairs], dtype=np.bool_)
+
+
+def _score(matcher: Matcher, pairs: Sequence[LabelledPair]) -> FloatArray:
+    # Only the records are passed on, so a matcher cannot see a label.
+    return np.array(matcher.score_pairs([(p.left, p.right) for p in pairs]), dtype=np.float64)
 
 
 def evaluate_matcher(
     matcher: Matcher,
     validation: Sequence[LabelledPair],
     test: Sequence[LabelledPair],
-    test_clusters: Sequence[str],
-    *,
-    seed: int,
-    n_resamples: int,
-) -> MatcherResult:
+    weights: FloatArray,
+) -> Evaluation:
     """Choose a threshold on validation, then score the test split once."""
-    validation_labels, validation_scores = _score(matcher, validation)
+    validation_labels, validation_scores = _labels(validation), _score(matcher, validation)
     threshold = best_f1_threshold(validation_labels, validation_scores)
     started = time.perf_counter()
-    labels, scores = _score(matcher, test)
+    scores = _score(matcher, test)
     latency = (time.perf_counter() - started) * 1000 / len(test)
-    return MatcherResult(
+    labels = _labels(test)
+    result = MatcherResult(
         matcher=matcher.name,
         threshold=threshold,
         validation=compute_metrics(validation_labels, validation_scores, threshold),
         test=compute_metrics(labels, scores, threshold),
-        test_f1_ci=bootstrap_f1(labels, scores, test_clusters, threshold, seed, n_resamples),
+        test_f1_ci=bootstrap_f1(labels, scores, threshold, weights),
         latency_ms_per_pair=latency,
     )
+    return Evaluation(result, scores)
+
+
+def _differences(
+    baseline: str, evaluations: Sequence[Evaluation], labels: BoolArray, weights: FloatArray
+) -> list[Difference]:
+    [base] = [e for e in evaluations if e.result.matcher == baseline]
+    return [
+        Difference(
+            baseline=baseline,
+            candidate=other.result.matcher,
+            f1_difference=other.result.test.f1 - base.result.test.f1,
+            ci=paired_f1_difference(
+                labels,
+                base.test_scores,
+                base.result.threshold,
+                other.test_scores,
+                other.result.threshold,
+                weights,
+            ),
+        )
+        for other in evaluations
+        if other is not base
+    ]
 
 
 def _git(repo: Path, *args: str) -> str | None:
@@ -103,7 +149,7 @@ def run_matchers(
     matchers: Sequence[Matcher],
     validation: Sequence[LabelledPair],
     test: Sequence[LabelledPair],
-    test_clusters: Sequence[str],
+    test_clusters: Sequence[ClusterPair],
     *,
     config: dict[str, JsonValue],
     seed: int,
@@ -111,10 +157,13 @@ def run_matchers(
     dataset_sha256: str,
     split_sha256: str,
     repo: Path,
+    baseline: str,
 ) -> RunRecord:
-    """Evaluate every matcher and attach provenance."""
+    """Evaluate every matcher, compare each with the baseline, and attach provenance."""
     commit = _git(repo, "rev-parse", "HEAD")
     status = _git(repo, "status", "--porcelain")
+    weights = bootstrap_weights(test_clusters, seed, n_resamples)
+    evaluations = [evaluate_matcher(m, validation, test, weights) for m in matchers]
     return RunRecord(
         run_id=datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ"),
         git_commit=commit or "unknown",
@@ -122,13 +171,15 @@ def run_matchers(
         config=config,
         dataset_sha256=dataset_sha256,
         split_sha256=split_sha256,
-        results=[
-            evaluate_matcher(
-                matcher, validation, test, test_clusters, seed=seed, n_resamples=n_resamples
-            )
-            for matcher in matchers
-        ],
+        results=[evaluation.result for evaluation in evaluations],
+        differences=_differences(baseline, evaluations, _labels(test), weights),
     )
+
+
+def check_config(record: RunRecord, config: dict[str, JsonValue]) -> None:
+    """Refuse to build a table from a run made with other settings."""
+    if record.config != config:
+        raise ValueError("the newest run used other settings; run run_matching.py again")
 
 
 def render_table(record: RunRecord) -> str:
@@ -150,4 +201,10 @@ def render_table(record: RunRecord) -> str:
             f"| {r.test.recall:.3f} | {r.test.f1:.3f} "
             f"({r.test_f1_ci.low:.3f}-{r.test_f1_ci.high:.3f}) | {fpr} |"
         )
+    lines += ["", "| Test F1 difference | Value (95% CI, paired) |", "|---|---|"]
+    lines += [
+        f"| {d.candidate} minus {d.baseline} | {d.f1_difference:+.4f} "
+        f"({d.ci.low:+.4f} to {d.ci.high:+.4f}) |"
+        for d in record.differences
+    ]
     return "\n".join(lines) + "\n"

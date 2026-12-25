@@ -6,7 +6,7 @@ setup:
 lint:
 	uv run ruff check .
 	uv run ruff format --check .
-	uv run mypy src
+	uv run mypy src eval/scripts
 
 test:
 	uv run pytest -m "not data" --cov=kyc
