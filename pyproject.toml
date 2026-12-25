@@ -1,0 +1,54 @@
+[project]
+name = "kyc"
+version = "0.1.0"
+description = "Incident-aware agentic KYC risk scoring"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "anyascii>=0.3.3",
+    "httpx>=0.29.0",
+    "numpy>=2.5.5",
+    "orjson>=3.13.0",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+    "rapidfuzz>=4.0.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+    "types-pyyaml>=6.0.12.20261223",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# Test data deliberately mixes scripts (Cyrillic and Latin look-alikes).
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["anyascii"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"
+markers = ["data: needs the downloaded dataset file"]
+
+[tool.coverage.report]
+# fail_under is added once there is code to measure
+show_missing = true
