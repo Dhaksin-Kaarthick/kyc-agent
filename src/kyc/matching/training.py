@@ -3,8 +3,10 @@
 import random
 from collections.abc import Sequence
 from itertools import product
+from pathlib import Path
 from typing import NamedTuple
 
+from pydantic import BaseModel, ConfigDict
 from rapidfuzz import fuzz
 
 from kyc.common.models import LabelledPair
@@ -48,3 +50,69 @@ def build_examples(pairs: Sequence[LabelledPair], seed: int) -> list[TrainingExa
                 continue
         examples.append(TrainingExample(a, b, pair.is_match))
     return examples
+
+
+class TrainingConfig(BaseModel):
+    """Fixed fine-tuning settings, read from eval/configs/embedding.yaml."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    epochs: int
+    batch_size: int
+    learning_rate: float
+    margin: float
+    max_seq_length: int
+
+
+def fine_tune(
+    model: str,
+    revision: str,
+    prefix: str,
+    examples: Sequence[TrainingExample],
+    config: TrainingConfig,
+    seed: int,
+    out: Path,
+) -> list[Path]:
+    """Fine-tune on ``examples`` and return one checkpoint folder per epoch, in order."""
+    try:
+        from datasets import Dataset
+        from sentence_transformers import (
+            SentenceTransformer,
+            SentenceTransformerTrainer,
+            SentenceTransformerTrainingArguments,
+        )
+        from sentence_transformers.losses import OnlineContrastiveLoss
+        from transformers import set_seed
+    except ImportError as error:
+        raise RuntimeError("training needs the ml group: run make setup-ml") from error
+
+    set_seed(seed)
+    encoder = SentenceTransformer(model, revision=revision)
+    encoder.max_seq_length = config.max_seq_length
+    data = Dataset.from_dict(
+        {
+            "left": [prefix + e.left for e in examples],
+            "right": [prefix + e.right for e in examples],
+            "label": [int(e.is_match) for e in examples],
+        }
+    )
+    arguments = SentenceTransformerTrainingArguments(
+        output_dir=str(out),
+        num_train_epochs=config.epochs,
+        per_device_train_batch_size=config.batch_size,
+        learning_rate=config.learning_rate,
+        fp16=True,
+        seed=seed,
+        data_seed=seed,
+        save_strategy="epoch",
+        save_only_model=True,
+        logging_steps=50,
+        report_to=[],
+    )
+    SentenceTransformerTrainer(
+        model=encoder,
+        args=arguments,
+        train_dataset=data,
+        loss=OnlineContrastiveLoss(encoder, margin=config.margin),
+    ).train()
+    return sorted(out.glob("checkpoint-*"), key=lambda path: int(path.name.split("-")[1]))

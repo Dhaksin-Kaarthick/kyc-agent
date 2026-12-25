@@ -45,7 +45,7 @@ mypy_path = "src"
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["anyascii", "sentence_transformers.*", "torch.*", "datasets.*"]
+module = ["anyascii", "sentence_transformers.*", "torch.*", "datasets.*", "transformers.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

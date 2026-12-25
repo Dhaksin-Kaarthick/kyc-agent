@@ -1,0 +1,25 @@
+# Candidate models, smallest first; a tie on validation F1 (3 decimals) goes to the earlier one.
+candidates:
+  - name: minilm
+    model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+    revision: e8f8c211226b894fcb81acc59f3b34ba3efd5f42
+    prefix: ""
+  - name: e5_small
+    model: intfloat/multilingual-e5-small
+    revision: 614241f622f53c4eeff9890bdc4f31cfecc418b3
+    prefix: "query: "
+  - name: labse
+    model: sentence-transformers/LaBSE
+    revision: 836121a0533e5664b21c7aacc5d22951f2b8b25b
+    prefix: ""
+encode_batch_size: 256
+model_cache: data/hf
+selection_table: eval/results/tables/embedding_selection.md
+training:
+  seeds: [1, 2, 3]
+  epochs: 3
+  batch_size: 64
+  learning_rate: 0.00002
+  margin: 0.5
+  max_seq_length: 64
+  output_dir: data/models/tuned
