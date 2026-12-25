@@ -28,8 +28,11 @@ def main() -> None:
     verify_manifest(csv_path, lock_path)
     manifest = read_manifest(csv_path)
     processed = ROOT / dataset["processed_dir"]
-    validation, _ = load_split(processed, Split.VALIDATION, manifest)
-    test, clusters = load_split(processed, Split.TEST, manifest)
+    lock = json.loads(lock_path.read_text(encoding="utf-8"))
+    validation, _ = load_split(
+        processed, Split.VALIDATION, manifest, lock["files"][Split.VALIDATION]
+    )
+    test, clusters = load_split(processed, Split.TEST, manifest, lock["files"][Split.TEST])
     record = run_matchers(
         [MATCHERS[name]() for name in config["matchers"]],
         validation,
@@ -39,7 +42,7 @@ def main() -> None:
         seed=config["seed"],
         n_resamples=config["n_resamples"],
         dataset_sha256=dataset["sha256"],
-        split_sha256=json.loads(lock_path.read_text(encoding="utf-8"))["sha256"],
+        split_sha256=lock["sha256"],
         repo=ROOT,
     )
     out = ROOT / config["runs_dir"] / record.run_id / "run.json"

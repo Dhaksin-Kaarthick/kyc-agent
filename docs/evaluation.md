@@ -35,8 +35,14 @@ For reference, at 50% matches a matcher that always answers "match" would score 
 
 ## Limits
 
+- **Some records have no name** (mostly empty fragments on one side of a match). Name-only matchers
+  cannot find these, and an empty record hints at the label. Whether to exclude them is undecided.
 - The flat file has no official cluster labels, so ours are rebuilt from ids and referents. Ids in
-  OpenSanctions data are not guaranteed stable, so some leakage between splits may remain.
+  OpenSanctions data are not guaranteed stable, and leakage between splits does remain: some test
+  pairs share a name or registration number with another split. Check this overlap before reporting
+  results for any trained model.
+- The bootstrap resamples the left side's cluster only. A non-match also belongs to its right side's
+  cluster, so the intervals are probably too narrow.
 - These are analyst judgements on pairs that were already candidates, so results do not describe
   screening against a full sanctions list.
 - Precision is measured at 50% matches. Real screening has far fewer matches, so precision in use

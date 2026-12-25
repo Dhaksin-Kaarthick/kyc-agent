@@ -1,4 +1,10 @@
 {
   "sha256": "75ae25945c0f9b1039294d081c8dbc45c611c5c5cb36e3f8e4260a119932bb17",
-  "rows": 20000
+  "rows": 20000,
+  "files": {
+    "train": "fcd06ef76c52e5e8b9894c24f0601f73766f6631ee45f6c1caf74317d7c2c0da",
+    "validation": "0c453faa1b7ad6f7e627f45b833efbb9ec740ccfc61f0f7547da9263208a1786",
+    "calibration": "cff05aba5ba0d60d85243dd240c8eaf4d91b8169f5d9ba4e119eb189cc3bd83b",
+    "test": "0a704c261e5069391b72784b22d89df542f99ecf17d60bb240c9dac8f7d6da2f"
+  }
 }

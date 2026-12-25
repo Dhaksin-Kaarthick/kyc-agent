@@ -1,5 +1,6 @@
 """Run matchers on the frozen benchmark and record what produced each number."""
 
+import hashlib
 import subprocess
 import time
 from collections.abc import Sequence
@@ -47,15 +48,18 @@ class RunRecord(BaseModel):
 
 
 def load_split(
-    processed_dir: Path, split: Split, manifest: Sequence[SplitRow]
+    processed_dir: Path, split: Split, manifest: Sequence[SplitRow], sha256: str
 ) -> tuple[list[LabelledPair], list[str]]:
-    """Read one split's pairs and their clusters, checking the file against the manifest."""
+    """Read one split's pairs and their clusters, checking ids and content against the freeze."""
     path = processed_dir / f"{split}.jsonl"
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
     with path.open(encoding="utf-8") as handle:
         pairs = [LabelledPair.model_validate_json(line) for line in handle]
     cluster_of = {row.pair_id: row.cluster for row in manifest if row.split == split}
     if sorted(pair.pair_id for pair in pairs) != sorted(cluster_of):
         raise ValueError(f"{path.name} does not match the frozen split; run build_dataset.py")
+    if digest != sha256:
+        raise ValueError(f"{path.name} content differs from the frozen split; run build_dataset.py")
     return pairs, [cluster_of[pair.pair_id] for pair in pairs]
 
 

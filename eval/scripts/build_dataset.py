@@ -9,6 +9,7 @@ import yaml
 from kyc.common.models import Split
 from kyc.evaluation.splits import (
     build_clusters,
+    freeze_files,
     read_manifest,
     select_with_drops,
     verify_manifest,
@@ -68,6 +69,7 @@ def main() -> int:
     finally:
         for handle in handles.values():
             handle.close()
+    freeze_files(lock_path, {split: out_dir / f"{split}.jsonl" for split in Split})
 
     print(f"\n{'split':<12}{'rows':>7}{'matches':>9}{'dropped':>9}")
     for split in Split:

@@ -9,6 +9,7 @@ from kyc.evaluation.splits import (
     assign_split,
     build_clusters,
     cluster_key,
+    freeze_files,
     select_rows,
     verify_manifest,
     write_manifest,
@@ -119,3 +120,16 @@ def test_edited_manifest_is_rejected(tmp_path: Path) -> None:
     csv_path.write_bytes(text.replace(b"test", b"tesT", 1))
     with pytest.raises(ValueError, match="frozen"):
         verify_manifest(csv_path, lock_path)
+
+
+def test_split_file_hashes_are_frozen_once(tmp_path: Path) -> None:
+    lock = tmp_path / "v.lock.json"
+    write_manifest([], tmp_path / "v.csv", lock)
+    data = tmp_path / "test.jsonl"
+    data.write_bytes(b"one\n")
+    freeze_files(lock, {Split.TEST: data})
+    verify_manifest(tmp_path / "v.csv", lock)
+    freeze_files(lock, {Split.TEST: data})
+    data.write_bytes(b"two\n")
+    with pytest.raises(ValueError, match="content"):
+        freeze_files(lock, {Split.TEST: data})

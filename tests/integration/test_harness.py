@@ -1,3 +1,4 @@
+import hashlib
 import subprocess
 from pathlib import Path
 
@@ -102,13 +103,27 @@ def test_table_omits_latency_and_run_id(tmp_path: Path) -> None:
     assert "fuzzy_raw" in render_table(record)
 
 
+def _write_split(path: Path, pairs: list[LabelledPair]) -> str:
+    path.write_bytes("".join(p.model_dump_json() + "\n" for p in pairs).encode())
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def test_load_split_rejects_stale_files(tmp_path: Path) -> None:
     pairs = _pairs("t", 2)
-    (tmp_path / "test.jsonl").write_text(
-        "".join(p.model_dump_json() + "\n" for p in pairs), encoding="utf-8"
-    )
+    digest = _write_split(tmp_path / "test.jsonl", pairs)
     rows = [SplitRow("t0", Split.TEST, "a"), SplitRow("t1", Split.TEST, "b")]
-    loaded, clusters = load_split(tmp_path, Split.TEST, rows)
+    loaded, clusters = load_split(tmp_path, Split.TEST, rows, digest)
     assert (loaded, clusters) == (pairs, ["a", "b"])
     with pytest.raises(ValueError, match="build_dataset"):
-        load_split(tmp_path, Split.TEST, rows[:1])
+        load_split(tmp_path, Split.TEST, rows[:1], digest)
+
+
+def test_load_split_rejects_a_flipped_label(tmp_path: Path) -> None:
+    pairs = _pairs("t", 2)
+    digest = _write_split(tmp_path / "test.jsonl", pairs)
+    rows = [SplitRow("t0", Split.TEST, "a"), SplitRow("t1", Split.TEST, "b")]
+    _write_split(
+        tmp_path / "test.jsonl", [pairs[0].model_copy(update={"is_match": False}), pairs[1]]
+    )
+    with pytest.raises(ValueError, match="content"):
+        load_split(tmp_path, Split.TEST, rows, digest)

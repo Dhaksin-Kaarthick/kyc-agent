@@ -145,7 +145,7 @@ D-001 to D-016, D-019 and D-020 were approved by the project owner on 2026-12-25
 ## Evaluation and environment
 
 ### D-015 Splits and leakage
-- **Choice:** Split by entity for matching and by incident for news into train, validation, calibration and test. Store a checksum of the test split and have CI fail if it changes.
+- **Choice:** Split by entity for matching and by incident for news into train, validation, calibration and test. Store a checksum of the test split and have CI fail if it changes. The lock file also holds a checksum of each split file, so changed names or labels are caught without committing data.
 - **Why:** Random row splits would put the same company or event in both training and test data and inflate results.
 - **Rejected:** Random row-level splitting.
 
