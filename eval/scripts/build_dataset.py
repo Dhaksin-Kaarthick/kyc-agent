@@ -71,10 +71,13 @@ def main() -> int:
             handle.close()
     freeze_files(lock_path, {split: out_dir / f"{split}.jsonl" for split in Split})
 
-    print(f"\n{'split':<12}{'rows':>7}{'matches':>9}{'dropped':>9}")
+    print(f"\n{'split':<12}{'rows':>7}{'matches':>9}{'crossing':>10}{'nameless (match/non)':>23}")
     for split in Split:
         share = matches[split] / rows[split] if rows[split] else 0.0
-        print(f"{split:<12}{rows[split]:>7}{share:>9.1%}{selection.dropped[split]:>9}")
+        nameless = f"{selection.nameless[split, True]}/{selection.nameless[split, False]}"
+        print(
+            f"{split:<12}{rows[split]:>7}{share:>9.1%}{selection.dropped[split]:>10}{nameless:>23}"
+        )
     return 0
 
 

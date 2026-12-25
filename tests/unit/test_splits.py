@@ -11,6 +11,7 @@ from kyc.evaluation.splits import (
     cluster_key,
     freeze_files,
     select_rows,
+    select_with_drops,
     verify_manifest,
     write_manifest,
 )
@@ -21,8 +22,12 @@ NO_CAPS = {split: 10_000 for split in Split}
 SEED = 20261225
 
 
+def _record(*names: str) -> CompanyRecord:
+    return CompanyRecord(names=names, countries=(), registration_numbers=())
+
+
 def _pair(left: str, right: str, match: bool, referents: tuple[str, ...] = ()) -> RawPair:
-    record = CompanyRecord(names=(), countries=(), registration_numbers=())
+    record = _record("Acme")
     pair_id = hashlib.sha256(f"{left}|{right}|{match}".encode()).hexdigest()
     pair = LabelledPair(pair_id=pair_id, left=record, right=record, is_match=match)
     return RawPair(pair, frozenset({left, *referents}), frozenset({right}))
@@ -133,3 +138,16 @@ def test_split_file_hashes_are_frozen_once(tmp_path: Path) -> None:
     data.write_bytes(b"two\n")
     with pytest.raises(ValueError, match="content"):
         freeze_files(lock, {Split.TEST: data})
+
+
+@pytest.mark.parametrize("names", [(), ("",), ("---",)])
+def test_pairs_with_a_nameless_side_are_excluded_and_counted(names: tuple[str, ...]) -> None:
+    named = [_pair("a", "b", True), _pair("c", "d", False)]
+    nameless = _pair("e", "f", True)
+    nameless = nameless._replace(pair=nameless.pair.model_copy(update={"right": _record(*names)}))
+    one_split = {split: float(split is Split.TRAIN) for split in Split}
+    pairs = [*named, nameless]
+    selection = select_with_drops(pairs, build_clusters(pairs), SEED, one_split, NO_CAPS)
+    assert {row.pair_id for row in selection.rows} == {raw.pair.pair_id for raw in named}
+    assert selection.nameless[Split.TRAIN, True] == 1
+    assert sum(selection.nameless.values()) == 1

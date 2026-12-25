@@ -1,10 +1,10 @@
-# Pinned OpenSanctions pairs snapshot (CC BY-NC 4.0, non-commercial use). See D-019, D-020.
+# Pinned OpenSanctions pairs snapshot (CC BY-NC 4.0, non-commercial use). See D-019, D-020, D-021.
 url: https://data.opensanctions.org/contrib/training/pairs-20251209.json.gz
 sha256: 4044cf5f6edb0d2cdccf11326063f905408224c3b2fe261baa0d779d80a0edd1
 raw_path: data/raw/pairs-20251209.json.gz
-processed_dir: data/processed/pairs_v1
-manifest_csv: eval/splits/pairs_v1.csv
-manifest_lock: eval/splits/pairs_v1.lock.json
+processed_dir: data/processed/pairs_v2
+manifest_csv: eval/splits/pairs_v2.csv
+manifest_lock: eval/splits/pairs_v2.lock.json
 seed: 20261225
 fractions: {train: 0.50, validation: 0.15, calibration: 0.15, test: 0.20}
 caps: {train: 10000, validation: 3000, calibration: 3000, test: 4000}

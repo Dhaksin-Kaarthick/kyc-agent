@@ -7,8 +7,9 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
-from kyc.common.models import Split
+from kyc.common.models import CompanyRecord, Split
 from kyc.ingestion.opensanctions_pairs import RawPair
+from kyc.matching.normalise import normalise_name
 
 
 class SplitRow(NamedTuple):
@@ -20,10 +21,11 @@ class SplitRow(NamedTuple):
 
 
 class Selection(NamedTuple):
-    """Sampled rows and how many pairs were dropped for crossing splits."""
+    """Sampled rows, and how many pairs were left out and why."""
 
     rows: list[SplitRow]
     dropped: dict[Split, int]
+    nameless: dict[tuple[Split, bool], int]
 
 
 def _hash(text: str) -> str:
@@ -76,6 +78,10 @@ def assign_split(cluster: str, seed: int, fractions: Mapping[Split, float]) -> S
     return Split.TEST
 
 
+def _has_name(record: CompanyRecord) -> bool:
+    return any(normalise_name(name, transliterate=False) for name in record.names)
+
+
 def select_with_drops(
     pairs: Iterable[RawPair],
     clusters: Mapping[str, str],
@@ -85,6 +91,7 @@ def select_with_drops(
 ) -> Selection:
     """Sample equal matches and non-matches per split, ``cap // 2`` of each at most.
 
+    Pairs where a side has no usable name are excluded (D-021); they still shape clusters.
     Pairs whose sides fall in different splits are dropped. That removes far more
     non-matches than matches, which is why each label is sampled separately (D-020).
     """
@@ -92,10 +99,14 @@ def select_with_drops(
         (split, label): {} for split in Split for label in (True, False)
     }
     dropped = dict.fromkeys(Split, 0)
+    nameless = {key: 0 for key in candidates}
     for raw in pairs:
         left = clusters[min(raw.left_ids)]
         right = clusters[min(raw.right_ids)]
         split = assign_split(left, seed, fractions)
+        if not (_has_name(raw.pair.left) and _has_name(raw.pair.right)):
+            nameless[split, raw.pair.is_match] += 1
+            continue
         if assign_split(right, seed, fractions) != split:
             dropped[split] += 1
             continue
@@ -109,7 +120,7 @@ def select_with_drops(
             for pair_id in sorted(group, key=lambda i: _hash(f"{seed}:{i}"))[:quota]:
                 picked[pair_id] = group[pair_id]
         rows.extend(SplitRow(pair_id, split, key) for pair_id, key in sorted(picked.items()))
-    return Selection(rows, dropped)
+    return Selection(rows, dropped, nameless)
 
 
 def select_rows(
