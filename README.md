@@ -6,7 +6,10 @@ See `CLAUDE.md` for the project brief and `DECISIONS.md` for design choices.
 make setup      # install dependencies
 make lint       # ruff + mypy
 make test       # tests
-make reproduce  # rebuild the dataset and result tables
+make reproduce  # rebuild the dataset and the fuzzy result tables
+
+make setup-ml      # also install PyTorch (about 2 GB; needs an NVIDIA GPU)
+make reproduce-ml  # select, fine-tune and test the embedding models
 ```
 
 Data comes from OpenSanctions (CC BY-NC 4.0, non-commercial use) and is not committed.

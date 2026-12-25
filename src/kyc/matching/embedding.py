@@ -33,8 +33,9 @@ def usable_names(record: CompanyRecord) -> list[str]:
 class EmbeddingMatcher:
     """Highest cosine similarity over every pair of names."""
 
-    def __init__(self, name: str, encoder: Encoder) -> None:
+    def __init__(self, name: str, encoder: Encoder, weights_sha256: str | None = None) -> None:
         self.name = name
+        self.weights_sha256 = weights_sha256
         self._encoder = encoder
 
     def score_pairs(self, pairs: Sequence[RecordPair]) -> list[float]:

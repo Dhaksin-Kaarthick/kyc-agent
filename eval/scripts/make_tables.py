@@ -2,10 +2,15 @@
 
 import argparse
 from pathlib import Path
+from typing import Any
 
-import yaml
-
-from kyc.evaluation.harness import RunRecord, check_config, render_seed_summary, render_table
+from kyc.evaluation.harness import (
+    RunRecord,
+    check_config,
+    load_run_config,
+    render_seed_summary,
+    render_table,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -14,7 +19,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="matching_baselines.yaml")
     name = parser.parse_args().config
-    config = yaml.safe_load((ROOT / "eval/configs" / name).read_text(encoding="utf-8"))
+    config: dict[str, Any] = load_run_config(ROOT / "eval/configs", name)
     runs = sorted((ROOT / config["runs_dir"]).glob("*/run.json"))
     if not runs:
         raise SystemExit("no runs found; run eval/scripts/run_matching.py first")

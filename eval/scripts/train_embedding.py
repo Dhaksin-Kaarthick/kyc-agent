@@ -1,7 +1,6 @@
 """Fine-tune the chosen embedding model, keeping each seed's best epoch on validation."""
 
 import argparse
-import gc
 import json
 import os
 import shutil
@@ -9,15 +8,21 @@ import time
 from pathlib import Path
 from typing import Any
 
-import torch
 import yaml
 
 from kyc.common.models import Split
-from kyc.evaluation.harness import load_split
+from kyc.evaluation.harness import describe_commit, load_split
 from kyc.evaluation.selection import validate
 from kyc.evaluation.splits import read_manifest, verify_manifest
 from kyc.matching.embedding import EmbeddingMatcher, load_encoder
-from kyc.matching.training import TrainingConfig, build_examples, fine_tune
+from kyc.matching.training import (
+    TrainingConfig,
+    TrainingSummary,
+    build_examples,
+    fine_tune,
+    release_gpu_memory,
+    training_settings,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -51,14 +56,15 @@ def main() -> None:
 
     for seed in [args.seed] if args.seed else config["training"]["seeds"]:
         started = time.perf_counter()
+        commit = describe_commit(ROOT)
         work = output / f"work_{seed}"
+        if work.exists():
+            shutil.rmtree(work)  # left by a run that was interrupted
         examples = build_examples(train, seed)
         checkpoints = fine_tune(
             base["model"], base["revision"], base["prefix"], examples, settings, seed, work
         )
-        # Otherwise the finished trainer keeps its memory and scoring spills out of the GPU.
-        gc.collect()
-        torch.cuda.empty_cache()
+        release_gpu_memory()
         print(f"seed {seed}: trained in {time.perf_counter() - started:.0f} s", flush=True)
         scores = []
         for path in checkpoints:
@@ -66,14 +72,20 @@ def main() -> None:
             result = validate(EmbeddingMatcher(path.name, encoder), validation)
             scores.append(result.metrics.f1)
             print(f"seed {seed} {path.name}: validation F1 {result.metrics.f1:.4f}", flush=True)
-        best = scores.index(max(scores))
         final = output / f"seed_{seed}"
         if final.exists():
             shutil.rmtree(final)
-        checkpoints[best].replace(final)
+        checkpoints[scores.index(max(scores))].replace(final)
         shutil.rmtree(work)
-        summary = {"seed": seed, "examples": len(examples), "best_epoch": best + 1, "f1": scores}
-        (final / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        summary = TrainingSummary.describe(
+            final,
+            seed=seed,
+            examples=len(examples),
+            f1=scores,
+            settings=training_settings(config),
+            commit=commit,
+        )
+        (final / "summary.json").write_text(summary.model_dump_json(indent=2), encoding="utf-8")
         print(f"seed {seed}: done in {time.perf_counter() - started:.0f} s", flush=True)
 
 

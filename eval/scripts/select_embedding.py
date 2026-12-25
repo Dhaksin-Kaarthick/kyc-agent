@@ -45,7 +45,10 @@ def main() -> None:
     out = ROOT / config["selection_table"]
     out.write_text(render_selection(results), encoding="utf-8", newline="\n")
     print(out.read_text(encoding="utf-8"))
-    print(f"winner: {pick_best(results).matcher}")
+    winner = pick_best(results).matcher
+    print(f"winner: {winner}")
+    if winner != config["chosen"]:
+        raise SystemExit(f"embedding.yaml has chosen: {config['chosen']}; set it to {winner}")
 
 
 if __name__ == "__main__":

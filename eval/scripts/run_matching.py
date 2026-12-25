@@ -11,11 +11,18 @@ import yaml
 
 from kyc.common.models import Split
 from kyc.evaluation.challenge import overlaps_train
-from kyc.evaluation.harness import Benchmark, load_split, read_pairs, run_matchers
+from kyc.evaluation.harness import (
+    Benchmark,
+    load_run_config,
+    load_split,
+    read_pairs,
+    run_matchers,
+)
 from kyc.evaluation.splits import read_clusters, read_manifest, verify_manifest
 from kyc.matching.base import Matcher
 from kyc.matching.embedding import EmbeddingMatcher, load_encoder
 from kyc.matching.fuzzy import FuzzyMatcher
+from kyc.matching.training import read_summary, training_settings
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -31,20 +38,19 @@ def build_matcher(name: str) -> Matcher:
     config = _yaml("embedding.yaml")
     os.environ.setdefault("HF_HOME", str(ROOT / config["model_cache"]))
     [base] = [c for c in config["candidates"] if c["name"] == config["chosen"]]
-    model, revision = base["model"], base["revision"]
+    model, revision, weights = base["model"], base["revision"], None
     if name.startswith("embedding_tuned_seed"):
         path = (
             ROOT
             / config["training"]["output_dir"]
             / name.removeprefix("embedding_tuned_").replace("seed", "seed_")
         )
-        if not path.exists():
-            raise SystemExit(f"{path} is missing; run eval/scripts/train_embedding.py")
+        weights = read_summary(path, training_settings(config)).weights_sha256
         model, revision = str(path), None
     elif name != "embedding_ready":
         raise SystemExit(f"unknown matcher: {name}")
     encoder = load_encoder(model, revision, base["prefix"], config["encode_batch_size"])
-    return EmbeddingMatcher(name, encoder)
+    return EmbeddingMatcher(name, encoder, weights)
 
 
 def build_matchers(names: Sequence[str]) -> Iterator[Matcher]:
@@ -87,7 +93,8 @@ def load_benchmark(dataset: dict[str, Any]) -> tuple[Benchmark, str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="matching_baselines.yaml")
-    dataset, config = _yaml("dataset.yaml"), _yaml(parser.parse_args().config)
+    dataset = _yaml("dataset.yaml")
+    config: dict[str, Any] = load_run_config(ROOT / "eval/configs", parser.parse_args().config)
     benchmark, split_sha256 = load_benchmark(dataset)
     print(f"{sum(benchmark.test_overlaps_train)} test pairs overlap with train")
     record = run_matchers(

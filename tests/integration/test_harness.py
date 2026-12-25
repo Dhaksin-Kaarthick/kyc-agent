@@ -1,10 +1,11 @@
 import hashlib
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 from kyc.common.models import CompanyRecord, LabelledPair, Split
 from kyc.evaluation.harness import (
@@ -12,6 +13,7 @@ from kyc.evaluation.harness import (
     RunRecord,
     check_config,
     evaluate_matcher,
+    load_run_config,
     load_split,
     only_one_right,
     render_seed_summary,
@@ -20,6 +22,8 @@ from kyc.evaluation.harness import (
 )
 from kyc.evaluation.metrics import ClusterPair, compute_metrics
 from kyc.evaluation.splits import SplitRow
+from kyc.matching.base import RecordPair
+from kyc.matching.embedding import EmbeddingMatcher
 from kyc.matching.fuzzy import FuzzyMatcher
 
 
@@ -209,3 +213,84 @@ def test_difference_counts_pairs_only_one_matcher_gets_right() -> None:
     baseline = np.array([0.9, 0.1, 0.1, 0.9])  # right, wrong, right, wrong
     candidate = np.array([0.9, 0.9, 0.9, 0.1])  # right, right, wrong, right
     assert only_one_right(labels, baseline, 0.5, candidate, 0.5) == (1, 2)
+
+
+class Scripted:
+    """Right about every pair except those whose left name is listed."""
+
+    def __init__(self, name: str, wrong: set[str]) -> None:
+        self.name = name
+        self._wrong = wrong
+
+    def score_pairs(self, pairs: Sequence[RecordPair]) -> list[float]:
+        return [
+            float(right.names[0].endswith("Ltd") != (left.names[0] in self._wrong))
+            for left, right in pairs
+        ]
+
+
+def test_comparison_has_the_right_direction_everywhere(tmp_path: Path) -> None:
+    test = [p.model_copy(update={"left": _record(f"Test {i}")}) for i, p in enumerate(_pairs("t"))]
+    # The baseline misses four matches, all among the pairs that overlap with train (i < 10).
+    baseline = Scripted("baseline", {"Test 0", "Test 2", "Test 4", "Test 6"})
+    candidate = Scripted("candidate", {"Test 11"})  # one false positive, no overlap
+    record = run_matchers(
+        [baseline, candidate],
+        _benchmark(test),
+        config={},
+        seed=1,
+        n_resamples=200,
+        dataset_sha256="d",
+        split_sha256="s",
+        repo=tmp_path,
+        baseline="baseline",
+    )
+    expected = 40 / 41 - 32 / 36
+    [difference] = record.differences
+    assert difference.f1_difference == pytest.approx(expected)
+    assert difference.ci.low < expected < difference.ci.high
+    assert (difference.only_baseline_right, difference.only_candidate_right) == (1, 4)
+    assert record.results[0].test_f1_no_overlap == 1.0
+    assert record.results[1].test_f1_no_overlap == pytest.approx(30 / 31)
+    [row] = [x for x in render_table(record).splitlines() if x.startswith("| candidate minus")]
+    assert row.startswith(f"| candidate minus baseline | {expected:+.4f} (")
+    assert row.endswith("| 4 | 1 |")
+
+
+def test_a_model_returning_nan_is_an_error() -> None:
+    class Broken:
+        def encode(self, texts: Sequence[str]) -> NDArray[np.float32]:
+            return np.full((len(texts), 4), np.nan, dtype=np.float32)
+
+    matcher = EmbeddingMatcher("broken", Broken())
+    with pytest.raises(ValueError, match="finite"):
+        evaluate_matcher(matcher, _benchmark(_pairs("t")), seed=1, n_resamples=20)
+
+
+def test_run_config_includes_model_settings_only_when_used(tmp_path: Path) -> None:
+    (tmp_path / "embedding.yaml").write_text("chosen: labse\n", encoding="utf-8")
+    (tmp_path / "a.yaml").write_text("matchers: [fuzzy_raw]\n", encoding="utf-8")
+    (tmp_path / "b.yaml").write_text("matchers: [embedding_ready]\n", encoding="utf-8")
+    assert load_run_config(tmp_path, "a.yaml") == {"matchers": ["fuzzy_raw"]}
+    before = load_run_config(tmp_path, "b.yaml")
+    assert before["embedding"] == {"chosen": "labse"}
+    (tmp_path / "embedding.yaml").write_text("chosen: other\n", encoding="utf-8")
+    assert load_run_config(tmp_path, "b.yaml") != before
+
+
+def test_weights_are_recorded(tmp_path: Path) -> None:
+    class Tuned(Scripted):
+        weights_sha256 = "abc"
+
+    record = run_matchers(
+        [Scripted("plain", set()), Tuned("tuned", set())],
+        _benchmark(_pairs("t")),
+        config={},
+        seed=1,
+        n_resamples=20,
+        dataset_sha256="d",
+        split_sha256="s",
+        repo=tmp_path,
+        baseline="plain",
+    )
+    assert [r.weights_sha256 for r in record.results] == [None, "abc"]

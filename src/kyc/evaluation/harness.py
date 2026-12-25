@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
+import yaml
 from pydantic import BaseModel, JsonValue
 
 from kyc.common.models import LabelledPair, Split
@@ -54,6 +55,7 @@ class MatcherResult(BaseModel):
     cross_script_recall: float
     cross_script_recall_ci: Interval
     latency_ms_per_pair: float
+    weights_sha256: str | None = None
 
 
 class Difference(BaseModel):
@@ -147,6 +149,7 @@ def evaluate_matcher(
         cross_script_recall=float(np.mean(cross_scores >= threshold)),
         cross_script_recall_ci=bootstrap_recall(cross_scores, threshold, cross_weights),
         latency_ms_per_pair=latency,
+        weights_sha256=getattr(matcher, "weights_sha256", None),
     )
     return Evaluation(result, scores)
 
@@ -227,6 +230,20 @@ def run_matchers(
         results=[evaluation.result for evaluation in evaluations],
         differences=_differences(baseline, evaluations, _labels(benchmark.test), weights),
     )
+
+
+def describe_commit(repo: Path) -> str:
+    """The current commit, marked when there are uncommitted changes."""
+    commit = _git(repo, "rev-parse", "HEAD") or "unknown"
+    return f"{commit}-dirty" if _git(repo, "status", "--porcelain") else commit
+
+
+def load_run_config(folder: Path, name: str) -> dict[str, JsonValue]:
+    """Read a matching config, adding the model settings when it uses embedding matchers."""
+    config = dict(yaml.safe_load((folder / name).read_text(encoding="utf-8")))
+    if any(matcher.startswith("embedding_") for matcher in config["matchers"]):
+        config["embedding"] = yaml.safe_load((folder / "embedding.yaml").read_text("utf-8"))
+    return config
 
 
 def check_config(record: RunRecord, config: dict[str, JsonValue]) -> None:

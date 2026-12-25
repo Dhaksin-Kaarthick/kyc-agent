@@ -1,5 +1,16 @@
+from pathlib import Path
+
+import pytest
+
 from kyc.common.models import CompanyRecord, LabelledPair
-from kyc.matching.training import build_examples
+from kyc.matching.training import (
+    TrainingConfig,
+    TrainingSummary,
+    build_examples,
+    fine_tune,
+    read_summary,
+    training_settings,
+)
 
 
 def _pair(
@@ -43,3 +54,65 @@ def test_unusable_names_are_never_chosen() -> None:
     assert {(e.left, e.right) for s in range(9) for e in build_examples([pair], seed=s)} == {
         ("Acme", "Acme Ltd")
     }
+
+
+SETTINGS = {
+    "chosen": "small",
+    "candidates": [
+        {"name": "small", "model": "org/small", "revision": "r1", "prefix": ""},
+        {"name": "large", "model": "org/large", "revision": "r2", "prefix": "q: "},
+    ],
+    "training": {
+        "seeds": [1, 2],
+        "output_dir": "somewhere",
+        "epochs": 3,
+        "batch_size": 64,
+        "learning_rate": 0.00002,
+        "margin": 0.5,
+        "max_seq_length": 64,
+        "freeze_token_embeddings": True,
+    },
+}
+
+
+def _save_model(folder: Path) -> None:
+    (folder / "model.safetensors").write_bytes(b"weights")
+    summary = TrainingSummary.describe(
+        folder, seed=1, examples=9, f1=[0.8, 0.9], settings=training_settings(SETTINGS), commit="c"
+    )
+    (folder / "summary.json").write_text(summary.model_dump_json(), encoding="utf-8")
+
+
+def test_a_matching_model_is_accepted(tmp_path: Path) -> None:
+    _save_model(tmp_path)
+    summary = read_summary(tmp_path, training_settings(SETTINGS))
+    assert (summary.best_epoch, summary.git_commit) == (2, "c")
+    more_seeds = {**SETTINGS, "training": {**SETTINGS["training"], "seeds": [1]}}
+    assert read_summary(tmp_path, training_settings(more_seeds)) == summary
+
+
+def test_a_model_trained_with_other_settings_is_refused(tmp_path: Path) -> None:
+    _save_model(tmp_path)
+    for changed in (
+        {**SETTINGS, "chosen": "large"},
+        {**SETTINGS, "training": {**SETTINGS["training"], "margin": 0.4}},
+    ):
+        with pytest.raises(ValueError, match="train_embedding"):
+            read_summary(tmp_path, training_settings(changed))
+
+
+def test_replaced_weights_and_old_summaries_are_refused(tmp_path: Path) -> None:
+    _save_model(tmp_path)
+    (tmp_path / "model.safetensors").write_bytes(b"other")
+    with pytest.raises(ValueError, match="train_embedding"):
+        read_summary(tmp_path, training_settings(SETTINGS))
+    (tmp_path / "summary.json").write_text('{"seed": 1}', encoding="utf-8")
+    with pytest.raises(ValueError, match="train_embedding"):
+        read_summary(tmp_path, training_settings(SETTINGS))
+
+
+def test_leftover_checkpoints_are_refused(tmp_path: Path) -> None:
+    (tmp_path / "checkpoint-156").mkdir()
+    config = TrainingConfig.model_validate(SETTINGS["training"])
+    with pytest.raises(ValueError, match="checkpoint"):
+        fine_tune("m", "r", "", [], config, 1, tmp_path)

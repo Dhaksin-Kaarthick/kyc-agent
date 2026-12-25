@@ -61,7 +61,7 @@ Results: see [matching_embeddings.md](../eval/results/tables/matching_embeddings
 | LaBSE, fine-tuned (mean ± SD, 3 seeds) | 0.949 ± 0.005 | 0.960 ± 0.009 | 0.063 ± 0.008 | 0.789 ± 0.038 |
 
 - **Ready-made embeddings lose to fuzzy matching**, by 0.048 F1 (paired 95% interval 0.033 to 0.064).
-- **Fine-tuned embeddings beat it** by 0.018 to 0.027 F1. The paired interval excludes zero for every
+- **Fine-tuned embeddings beat it** by 0.017 to 0.027 F1. The paired interval excludes zero for every
   seed. Leaving out test pairs that overlap with train does not remove the gain.
 - **The gain is in recall. False positives go up**, from 4.1% to 6.3% on average.
 - **The two make different mistakes.** Depending on the seed, 108 to 144 test pairs are right only with
