@@ -16,6 +16,11 @@ rewrites_sha256:
   dev: 096c33f4cf849060cfa382b877bb02d65d20b4f136687d8e3b5ae18c949068a5
 # Development cases: light edits score at least 0.73, different stories at most 0.08. This is about midway.
 copy_threshold: 0.4
+# Development cases: midway between harmless-only files and unchanged files. Used only for the review
+# decision columns, which do not affect the verdict.
+review_thresholds:
+  qwen: {sum: 22.5, mean: 7.5, dedup_sum: 22.5, dedup_joint: 25.8}
+  granite: {sum: 32.5, mean: 10.8, dedup_sum: 32.5, dedup_joint: 38.8}
 orders: 3
 n_resamples: 2000
 dev_cases: 10
