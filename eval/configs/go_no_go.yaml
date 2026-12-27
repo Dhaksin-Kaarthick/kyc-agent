@@ -13,7 +13,8 @@ table_dir: eval/results/tables
 scorer: qwen
 writer: granite
 rewrites_sha256:
-  dev: 096c33f4cf849060cfa382b877bb02d65d20b4f136687d8e3b5ae18c949068a5
+  dev: d2bde2ac68646e1edeba6058835eca50c21e80d0345c627a435e77060a3aae51
+  check: fd170a0d4aa384b8d7163daf8ed4bc595e26eb49cf7bdbea9790532ea56b2230
 # Development cases: light edits score at least 0.73, different stories at most 0.08. This is about midway.
 copy_threshold: 0.4
 # Development cases: midway between harmless-only files and unchanged files. Used only for the review
