@@ -8,6 +8,9 @@ from kyc.evaluation.metrics import (
     bootstrap_weights,
     compute_metrics,
     paired_f1_difference,
+    paired_fpr_difference,
+    paired_recall_difference,
+    threshold_at_fpr,
 )
 
 LABELS = np.array([True, True, False, False])
@@ -118,3 +121,51 @@ def test_non_finite_scores_raise(bad: float) -> None:
 def test_empty_or_mismatched_input_raises(labels: np.ndarray, scores: np.ndarray) -> None:
     with pytest.raises(ValueError):
         compute_metrics(labels, scores, 0.5)
+
+
+def test_threshold_at_fpr_is_the_lowest_allowed() -> None:
+    labels = np.array([True, False, False, False, False])
+    scores = np.array([0.25, 0.1, 0.2, 0.3, 0.9])
+    threshold = threshold_at_fpr(labels, scores, 0.25)
+    assert 0.3 < threshold <= 0.9
+    assert compute_metrics(labels, scores, threshold).false_positive_rate == 0.25
+    # Anything lower lets the 0.3 through.
+    assert compute_metrics(labels, scores, 0.3).false_positive_rate == 0.5
+
+
+@pytest.mark.parametrize("max_fpr", [0.0, 0.1, 0.25, 0.3, 0.5, 1.0])
+def test_threshold_at_fpr_never_exceeds_the_limit_with_ties(max_fpr: float) -> None:
+    labels = np.array([False] * 6 + [True])
+    scores = np.array([0.5, 0.5, 0.5, 0.5, 0.8, 0.8, 0.9])
+    achieved = compute_metrics(labels, scores, threshold_at_fpr(labels, scores, max_fpr))
+    assert achieved.false_positive_rate is not None
+    assert achieved.false_positive_rate <= max_fpr
+
+
+def test_threshold_at_fpr_reproduces_a_rate_it_was_given() -> None:
+    labels, scores = _data()
+    rate = compute_metrics(labels, scores, 0.5).false_positive_rate
+    assert rate is not None
+    achieved = compute_metrics(labels, scores, threshold_at_fpr(labels, scores, rate))
+    assert achieved.false_positive_rate == rate
+
+
+def test_threshold_at_fpr_needs_negatives() -> None:
+    with pytest.raises(ValueError, match="non-match"):
+        threshold_at_fpr(np.array([True]), np.array([0.5]), 0.1)
+
+
+@pytest.mark.parametrize("difference", [paired_fpr_difference, paired_recall_difference])
+def test_paired_rate_difference_of_identical_scores_is_zero(difference) -> None:  # type: ignore[no-untyped-def]
+    labels, scores = _data()
+    weights = bootstrap_weights([ClusterPair(f"c{i}", f"c{i}") for i in range(200)], 3, 50)
+    interval = difference(labels, scores, 0.5, scores, 0.5, weights)
+    assert interval.low == interval.high == 0.0
+
+
+def test_paired_rate_differences_are_candidate_minus_baseline() -> None:
+    labels, scores = _data()
+    weights = bootstrap_weights([ClusterPair(f"c{i}", f"c{i}") for i in range(200)], 3, 50)
+    perfect = labels.astype(np.float64)
+    assert paired_fpr_difference(labels, scores, 0.5, perfect, 0.5, weights).high < 0
+    assert paired_recall_difference(labels, scores, 0.5, perfect, 0.5, weights).low > 0

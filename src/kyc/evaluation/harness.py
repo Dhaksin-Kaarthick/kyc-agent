@@ -1,5 +1,6 @@
 """Run matchers on the frozen benchmark and record what produced each number."""
 
+import csv
 import hashlib
 import re
 import statistics
@@ -27,6 +28,9 @@ from kyc.evaluation.metrics import (
     bootstrap_weights,
     compute_metrics,
     paired_f1_difference,
+    paired_fpr_difference,
+    paired_recall_difference,
+    threshold_at_fpr,
 )
 from kyc.evaluation.splits import SplitRow
 from kyc.matching.base import Matcher
@@ -69,11 +73,27 @@ class Difference(BaseModel):
     only_candidate_right: int
 
 
+class EqualFprResult(BaseModel):
+    """A matcher held to the baseline's validation false-positive rate, then scored on test."""
+
+    baseline: str
+    matcher: str
+    max_fpr: float
+    threshold: float
+    test: MatchMetrics
+    recall_difference: float
+    recall_ci: Interval
+    fpr_difference: float
+    fpr_ci: Interval
+
+
 class Evaluation(NamedTuple):
-    """A result plus the raw test scores needed for paired comparisons."""
+    """A result plus the raw scores needed for paired comparisons."""
 
     result: MatcherResult
     test_scores: FloatArray
+    validation_scores: FloatArray
+    cross_scores: FloatArray
 
 
 class RunRecord(BaseModel):
@@ -87,6 +107,7 @@ class RunRecord(BaseModel):
     split_sha256: str
     results: list[MatcherResult]
     differences: list[Difference]
+    equal_fpr: list[EqualFprResult]
 
 
 def read_pairs(path: Path, sha256: str) -> list[LabelledPair]:
@@ -151,7 +172,7 @@ def evaluate_matcher(
         latency_ms_per_pair=latency,
         weights_sha256=getattr(matcher, "weights_sha256", None),
     )
-    return Evaluation(result, scores)
+    return Evaluation(result, scores, validation_scores, cross_scores)
 
 
 def only_one_right(
@@ -196,6 +217,60 @@ def _differences(
     return differences
 
 
+def _rate(metrics: MatchMetrics) -> float:
+    if metrics.false_positive_rate is None:
+        raise ValueError("a false-positive rate needs at least one non-match")
+    return metrics.false_positive_rate
+
+
+def _equal_fpr(
+    baseline: str, evaluations: Sequence[Evaluation], benchmark: Benchmark, weights: FloatArray
+) -> list[EqualFprResult]:
+    """Compare every matcher with the baseline at the baseline's validation false-positive rate."""
+    [base] = [e for e in evaluations if e.result.matcher == baseline]
+    max_fpr = _rate(base.result.validation)
+    validation_labels, labels = _labels(benchmark.validation), _labels(benchmark.test)
+    results = []
+    for other in evaluations:
+        if other is base:
+            continue
+        threshold = threshold_at_fpr(validation_labels, other.validation_scores, max_fpr)
+        test = compute_metrics(labels, other.test_scores, threshold)
+        scores = (labels, base.test_scores, base.result.threshold, other.test_scores, threshold)
+        results.append(
+            EqualFprResult(
+                baseline=baseline,
+                matcher=other.result.matcher,
+                max_fpr=max_fpr,
+                threshold=threshold,
+                test=test,
+                recall_difference=test.recall - base.result.test.recall,
+                recall_ci=paired_recall_difference(*scores, weights),
+                fpr_difference=_rate(test) - _rate(base.result.test),
+                fpr_ci=paired_fpr_difference(*scores, weights),
+            )
+        )
+    return results
+
+
+def _write_scores(path: Path, evaluations: Sequence[Evaluation], benchmark: Benchmark) -> None:
+    """Save every score by pair id. Names are left out, so the file holds no source data."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as file:
+        writer = csv.writer(file, lineterminator="\n")
+        writer.writerow(["pair_id", "matcher", "score"])
+        for evaluation in evaluations:
+            for pairs, scores in (
+                (benchmark.validation, evaluation.validation_scores),
+                (benchmark.test, evaluation.test_scores),
+                (benchmark.cross_script, evaluation.cross_scores),
+            ):
+                writer.writerows(
+                    (pair.pair_id, evaluation.result.matcher, float(score))
+                    for pair, score in zip(pairs, scores, strict=True)
+                )
+
+
 def _git(repo: Path, *args: str) -> str | None:
     done = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=False)
     return done.stdout.strip() if done.returncode == 0 else None
@@ -212,16 +287,23 @@ def run_matchers(
     split_sha256: str,
     repo: Path,
     baseline: str,
+    runs_dir: Path | None = None,
 ) -> RunRecord:
-    """Evaluate every matcher, compare each with the baseline, and attach provenance."""
+    """Evaluate every matcher, compare each with the baseline, and attach provenance.
+
+    With ``runs_dir``, also saves each pair's scores to ``<runs_dir>/<run_id>/scores.csv``.
+    """
     commit = _git(repo, "rev-parse", "HEAD")
     status = _git(repo, "status", "--porcelain")
     weights = bootstrap_weights(benchmark.test_clusters, seed, n_resamples)
     evaluations = [
         evaluate_matcher(m, benchmark, seed=seed, n_resamples=n_resamples) for m in matchers
     ]
+    run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    if runs_dir is not None:
+        _write_scores(runs_dir / run_id / "scores.csv", evaluations, benchmark)
     return RunRecord(
-        run_id=datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ"),
+        run_id=run_id,
         git_commit=commit or "unknown",
         git_dirty=status is None or bool(status),
         config=config,
@@ -229,6 +311,7 @@ def run_matchers(
         split_sha256=split_sha256,
         results=[evaluation.result for evaluation in evaluations],
         differences=_differences(baseline, evaluations, _labels(benchmark.test), weights),
+        equal_fpr=_equal_fpr(baseline, evaluations, benchmark, weights),
     )
 
 
@@ -293,7 +376,38 @@ def render_table(record: RunRecord) -> str:
         f"| {d.only_candidate_right} | {d.only_baseline_right} |"
         for d in record.differences
     ]
+    lines += _equal_fpr_lines(record.equal_fpr)
+    if any(r.cross_script_recall == 0 for r in record.results):
+        lines += [
+            "",
+            "A cross-script recall of 0.000 is an estimate from a small set. Resampling cannot "
+            "widen its interval, so it does not show that the true value is exactly zero.",
+        ]
     return "\n".join(lines) + "\n"
+
+
+def _signed(value: float, ci: Interval) -> str:
+    return f"{value:+.4f} ({ci.low:+.4f} to {ci.high:+.4f})"
+
+
+def _equal_fpr_lines(results: Sequence[EqualFprResult]) -> list[str]:
+    if not results:
+        return []
+    return [
+        "",
+        f"At the same false-positive rate: thresholds set so that the validation rate is at most "
+        f"that of {results[0].baseline} ({results[0].max_fpr:.3f}). Differences are the matcher "
+        f"minus {results[0].baseline}, with paired 95% intervals.",
+        "",
+        "| Matcher | Threshold | Test FPR | Test recall | Recall difference | FPR difference |",
+        "|---|---|---|---|---|---|",
+        *(
+            f"| {r.matcher} | {r.threshold:.3f} | {_rate(r.test):.3f} | {r.test.recall:.3f} "
+            f"| {_signed(r.recall_difference, r.recall_ci)} "
+            f"| {_signed(r.fpr_difference, r.fpr_ci)} |"
+            for r in results
+        ),
+    ]
 
 
 def render_seed_summary(record: RunRecord) -> str:

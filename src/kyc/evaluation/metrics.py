@@ -81,6 +81,21 @@ def best_f1_threshold(labels: BoolArray, scores: FloatArray) -> float:
     return float(ranked[ends[int(np.argmax(f1))]])
 
 
+def threshold_at_fpr(labels: BoolArray, scores: FloatArray, max_fpr: float) -> float:
+    """The lowest distinct score whose false-positive rate is at most ``max_fpr``.
+
+    When even the highest score lets too many non-matches through, returns a value just above it.
+    """
+    _check(labels, scores)
+    negatives = np.sort(scores[~labels])
+    if negatives.size == 0:
+        raise ValueError("a false-positive rate needs at least one non-match")
+    candidates = np.unique(scores)
+    passed = negatives.size - np.searchsorted(negatives, candidates, side="left")
+    allowed = candidates[passed / negatives.size <= max_fpr]
+    return float(allowed[0] if allowed.size else np.nextafter(candidates[-1], np.inf))
+
+
 def bootstrap_weights(clusters: Sequence[ClusterPair], seed: int, n_resamples: int) -> FloatArray:
     """Pair weights for each resample, shaped (n_resamples, n_pairs).
 
@@ -134,6 +149,55 @@ def paired_f1_difference(
     return _interval(
         _weighted_f1(labels, scores_b, threshold_b, weights)
         - _weighted_f1(labels, scores_a, threshold_a, weights)
+    )
+
+
+def _weighted_rate(accepted: BoolArray, group: BoolArray, weights: FloatArray) -> FloatArray:
+    """Share of the group that is accepted, per resample; 0 where the group is absent."""
+    total = weights @ group
+    rate: FloatArray = np.divide(
+        weights @ (accepted & group), total, out=np.zeros_like(total), where=total > 0
+    )
+    return rate
+
+
+def _paired_rate_difference(
+    group: BoolArray, accepted_a: BoolArray, accepted_b: BoolArray, weights: FloatArray
+) -> Interval:
+    return _interval(
+        _weighted_rate(accepted_b, group, weights) - _weighted_rate(accepted_a, group, weights)
+    )
+
+
+def paired_fpr_difference(
+    labels: BoolArray,
+    scores_a: FloatArray,
+    threshold_a: float,
+    scores_b: FloatArray,
+    threshold_b: float,
+    weights: FloatArray,
+) -> Interval:
+    """Interval for the false-positive rate of b minus that of a, on the same resamples."""
+    _check(labels, scores_a)
+    _check(labels, scores_b)
+    return _paired_rate_difference(
+        ~labels, scores_a >= threshold_a, scores_b >= threshold_b, weights
+    )
+
+
+def paired_recall_difference(
+    labels: BoolArray,
+    scores_a: FloatArray,
+    threshold_a: float,
+    scores_b: FloatArray,
+    threshold_b: float,
+    weights: FloatArray,
+) -> Interval:
+    """Interval for the recall of b minus that of a, on the same resamples."""
+    _check(labels, scores_a)
+    _check(labels, scores_b)
+    return _paired_rate_difference(
+        labels, scores_a >= threshold_a, scores_b >= threshold_b, weights
     )
 
 

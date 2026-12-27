@@ -1,3 +1,4 @@
+import csv
 import hashlib
 import subprocess
 from collections.abc import Iterator, Sequence
@@ -160,7 +161,7 @@ def test_load_split_rejects_a_flipped_label(tmp_path: Path) -> None:
 def test_extra_checks_use_the_validation_threshold() -> None:
     matcher = FuzzyMatcher(transliterate=False)
     benchmark = _benchmark(_pairs("t"))
-    result, scores = evaluate_matcher(matcher, benchmark, seed=1, n_resamples=20)
+    result, scores, *_ = evaluate_matcher(matcher, benchmark, seed=1, n_resamples=20)
     labels = np.array([p.is_match for p in benchmark.test])
     assert (
         result.test_f1_no_overlap == compute_metrics(labels[10:], scores[10:], result.threshold).f1
@@ -294,3 +295,79 @@ def test_weights_are_recorded(tmp_path: Path) -> None:
         baseline="plain",
     )
     assert [r.weights_sha256 for r in record.results] == [None, "abc"]
+
+
+class Fixed:
+    """Gives each pair the score listed for its left name."""
+
+    def __init__(self, name: str, scores: dict[str, float]) -> None:
+        self.name = name
+        self._scores = scores
+
+    def score_pairs(self, pairs: Sequence[RecordPair]) -> list[float]:
+        return [self._scores[left.names[0]] for left, _ in pairs]
+
+
+def test_equal_fpr_uses_the_baselines_validation_rate(tmp_path: Path) -> None:
+    # Even i are matches. The baseline lets 2 of 20 non-matches through at its F1-best threshold.
+    baseline = {f"Company {i}": 0.9 if i % 2 == 0 or i in (1, 3) else 0.1 for i in range(40)}
+    # The candidate ranks 5 non-matches above its weakest match, so it must give up recall.
+    candidate = {f"Company {i}": 0.9 if i % 2 == 0 else 0.1 for i in range(40)}
+    candidate |= {f"Company {i}": 0.5 + i / 100 for i in (1, 3, 5, 7, 9)}
+    candidate["Company 0"] = 0.4
+    record = run_matchers(
+        [Fixed("candidate", candidate), Fixed("baseline", baseline)],
+        _benchmark(_pairs("t")),
+        config={},
+        seed=1,
+        n_resamples=50,
+        dataset_sha256="d",
+        split_sha256="s",
+        repo=tmp_path,
+        baseline="baseline",
+    )
+    result = {r.matcher: r for r in record.equal_fpr}["candidate"]
+    assert result.max_fpr == pytest.approx(0.1)
+    assert result.threshold == pytest.approx(0.57)
+    assert result.test.fp == 2
+    assert result.test.recall == pytest.approx(19 / 20)
+    assert result.recall_difference == pytest.approx(-1 / 20)
+    assert result.fpr_difference == 0.0
+    assert [r.matcher for r in record.equal_fpr] == ["candidate"]
+    text = render_table(record)
+    assert "same false-positive rate" in text
+    assert "| candidate | 0.570 | 0.100 | 0.950 | -0.0500 (" in text
+
+
+def test_scores_are_saved_without_names(tmp_path: Path) -> None:
+    record = run_matchers(
+        [FuzzyMatcher(transliterate=False), FuzzyMatcher(transliterate=True)],
+        _benchmark(_pairs("t")),
+        config={},
+        seed=1,
+        n_resamples=20,
+        dataset_sha256="d",
+        split_sha256="s",
+        repo=tmp_path,
+        baseline="fuzzy_raw",
+        runs_dir=tmp_path / "runs",
+    )
+    path = tmp_path / "runs" / record.run_id / "scores.csv"
+    rows = list(csv.DictReader(path.read_text(encoding="utf-8").splitlines()))
+    assert list(rows[0]) == ["pair_id", "matcher", "score"]
+    assert len(rows) == 2 * (40 + 40 + 20)
+    assert {r["pair_id"][0] for r in rows} == {"v", "t", "x"}
+    assert "Company" not in path.read_text(encoding="utf-8")
+    first = next(r for r in rows if r["pair_id"] == "t0" and r["matcher"] == "fuzzy_raw")
+    [expected] = FuzzyMatcher(transliterate=False).score_pairs(
+        [(p.left, p.right) for p in _pairs("t", 1)]
+    )
+    assert float(first["score"]) == expected
+
+
+def test_zero_cross_script_recall_is_explained(tmp_path: Path) -> None:
+    record = _run(tmp_path)
+    zero = record.results[0].model_copy(update={"cross_script_recall": 0.0})
+    some = record.results[1].model_copy(update={"cross_script_recall": 0.3})
+    assert "is an estimate" in render_table(record.model_copy(update={"results": [zero, some]}))
+    assert "is an estimate" not in render_table(record.model_copy(update={"results": [some]}))

@@ -107,9 +107,9 @@ def main() -> None:
         split_sha256=split_sha256,
         repo=ROOT,
         baseline=config["baseline"],
+        runs_dir=ROOT / config["runs_dir"],
     )
     out = ROOT / config["runs_dir"] / record.run_id / "run.json"
-    out.parent.mkdir(parents=True)
     out.write_text(record.model_dump_json(indent=2), encoding="utf-8")
     for r in record.results:
         print(f"{r.matcher}: test F1 {r.test.f1:.3f}, {r.latency_ms_per_pair:.3f} ms/pair")
