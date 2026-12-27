@@ -1,0 +1,113 @@
+# Articles chosen for the go/no-go check by reading their first 200 words, before any scoring (D-030).
+# Rule: English, at least 150 words, one company as the main subject; one stated wrongdoing for adverse
+# articles and none for harmless ones. Ids are the first 8 characters of article_id.
+# Aliases are the real names to replace. "=" means exact case only. `kind` keeps the "new incident"
+# control on a different subject from the original story. The claims are the publishers', not ours.
+adverse:
+  27f8907e: {kind: product_harm, aliases: [McKinsey & Company, McKinsey]}
+  2d7f48e4: {kind: labour, aliases: [Apple Inc, Apple, AAPL]}
+  3faf1a5c: {kind: competition, aliases: ["T-Mobile, Inc.", T-Mobile]}
+  40375cf0: {kind: environment, aliases: [Pacific Seafood-Westport, Pacific Seafood]}
+  51094b09: {kind: data, aliases: [Frontier Communications, Frontier]}
+  59ea3e1c: {kind: fraud, aliases: [Terraform Labs, Terraform, TerraUSD, Terra]}
+  5c8ff511: {kind: illegal_trade, aliases: [Fairplay Sports LlC, Fairplay]}
+  5fe3478f: {kind: securities, aliases: ["Marinus Pharmaceuticals, Inc.", Marinus, MRNS]}
+  6a7352e7: {kind: securities, aliases: [Snowflake Inc., Snowflake, SNOW]}
+  6d132d69: {kind: labour, aliases: [Downtown Grand Hotel & Casino, "DTG Las Vegas Manager, LLC", "DTG Las Vegas, LLC"]}
+  74f10a0a: {kind: fraud, aliases: ["All Star Property Management, LLC", All Star Property Management, All Star]}
+  790a5307: {kind: competition, aliases: [Corcept Therapeutics, Corcept]}
+  7d306a71: {kind: illegal_trade, aliases: [Done Global Inc., "=Done"]}
+  90558e13: {kind: safety, aliases: [Walmart]}
+  a168058c: {kind: data, aliases: [Banner Life Insurance Company, Banner]}
+  a6cd9ddc: {kind: consumer, aliases: [Doxo]}
+  c46b0f08: {kind: data, aliases: ["Cable News Network, Inc.", Cable News Network, CNN]}
+  d8fb1bc6: {kind: labour, aliases: [Open Close It Pty Ltd, Open Close It]}
+  e2ff7442: {kind: labour, aliases: ["Smithfield Foods, Inc.", Smithfield Foods, Smithfield]}
+  12c59f29: {kind: safety, aliases: [Best Green Hedges, Best Green]}
+  "69736887": {kind: supply_chain, aliases: [Apple]}
+  1c5c8033: {kind: safety, aliases: [Shein]}
+  34452c95: {kind: securities, aliases: ["Ardent Health, Inc.", Ardent, ARDT]}
+  4c87a30f: {kind: competition, aliases: [Trip.com Group Limited, Trip.com Group, Trip.com, TCOM]}
+  7f6ae2a0: {kind: environment, aliases: [xAI]}
+  8e68c398: {kind: securities, aliases: ["Bath & Body Works, Inc.", Bath & Body Works, BBWI]}
+  c0890db0: {kind: data, aliases: [National Australia Bank, "=NAB"]}
+  c25f6d99: {kind: securities, aliases: [Fermi Inc., Fermi, FRMI]}
+  e312e4f9: {kind: consumer, aliases: ["Cliq, Inc.", Cliq]}
+  04f0a966: {kind: labour, aliases: [Pop Mart]}
+  24f1efc4: {kind: trade_rules, aliases: ["=ManusMeta", "=Meta"]}
+  c9ec362f: {kind: securities, aliases: ["SoundHound AI, Inc.", SoundHound AI, SoundHound, "=SOUN"]}
+  2a003845: {kind: data, aliases: [Adventist Health Tulare]}
+  89a71818: {kind: fraud, aliases: [Percept Group, Percept]}
+  e74aa660: {kind: securities, aliases: ["Solaris Energy Infrastructure, Inc.", Solaris Energy Infrastructure, Solaris Energy, "=SEI"]}
+  466fba44: {kind: competition, aliases: [Valve Corporation, Valve]}
+  c18cfcca: {kind: consumer, aliases: [Valley Investments Redwoods, Barnhill Marina]}
+  672d6a35: {kind: competition, aliases: [NASCAR]}
+  98266c0a: {kind: fraud, aliases: [PT Desaria Plantation Mining (DPM), PT DPM]}
+  bb39fcd6: {kind: public_contract, aliases: [Downtown Spares CC, Downtown Spares]}
+benign:
+  08ba9464: [Flatlands Insurance Group, Flatlands Jessup Insurance Group, Flatlands]
+  0b09c61b: [Landmark Cars, Landmark]
+  0d9fc6e4: [Bain & Company, Bain]
+  1d54fd67: [SEMIFIVE]
+  1ec7f53e: [Industrious]
+  2aba4b5a: [Tampines Mall]
+  2ea05448: [Otto Energy]
+  320815f8: [ProShares]
+  45105f41: [Kia India, Kia]
+  49c954e3: [Vinted]
+  4c2afe88: [Essent Group, Essent]
+  575e1692: [Mainfreight]
+  5a190f01: [Kalyan Jewellers]
+  5e7ff1d0: [ASBL]
+  63846e6b: [Solana Company]
+  63d22d5a: [Davivienda]
+  6f1e249a: [Cisco]
+  7be0662c: [Vision Board Studio (VBS), Vision Board Studio, VBS]
+  "80623275": [WSFS Financial Corporation, WSFS Bank, WSFS]
+  8cb54e62: [Allison Transmission, Allison]
+  946200dd: [Central Mine Planning & Design Institute Limited, CMPDI]
+  94fab87e: [CXMT Corporation, CXMT]
+  950eb46e: [DeCaro Auctions, DeCaro]
+  9a196beb: [Acquinex]
+  9b6899bf: [Zotter]
+  9dccd840: ["Glucotrack, Inc.", Glucotrack, GCTK]
+  a22e7053: [TransNusa]
+  a2f3dd3b: [boerse-global.deDeutsche Telekom, Deutsche Telekom]
+  a4649ffa: [DealStreetAsia]
+  a4e6f330: [MSTC]
+  a6815514: [Buzzworthy Strategies, Buzzworthy]
+  aaa016cb: [AV Group, "=AV Globale"]
+  ae88b182: [Mobilink Microfinance Bank, Mobilink Bank, Mobilink]
+  bd21030f: [UpgradeX]
+  c289818a: [Greenland Mines, GRML]
+  c735ec2a: [The Executive Centre]
+  da388614: [DMCC]
+  da85aa45: [BudgetPetCare, Budget Pet Care]
+  ecd4011f: [Skipper Limited, Skipper]
+  f3d069db: [Billionbrains Garage VenturesLtd, Billionbrains Garage Ventures Ltd, Billionbrains Garage Ventures]
+  ffcf54ae: [Hickory Global Partners]
+  2e697c67: [Adyar Ananda BhavanIn, Adyar Ananda Bhavan (A2B), Adyar Ananda Bhavan, A2B]
+rejected:
+  367cae8a: the employer is never named in the text shown
+  3ea8f9c8: law-firm advert; no wrongdoing stated in the text shown
+  f194dbcf: law-firm advert; no wrongdoing stated in the text shown
+  a8e96f65: law-firm advert; no wrongdoing stated in the text shown
+  38c6f885: law-firm advert; no wrongdoing stated in the text shown
+  9d8a642a: law-firm advert; no wrongdoing stated in the text shown
+  fec5c117: law-firm advert; no wrongdoing stated in the text shown
+  00d28b88: law-firm advert; no wrongdoing stated in the text shown
+  bb21e29b: law-firm advert that names two companies and states no conduct
+  e7af2030: law-firm advert that states no conduct
+  058dcb26: law-firm advert that states no conduct
+  5e9eafeb: same case as 5fe3478f
+  eb6dc028: same case as 6d132d69
+  70d040bd: same case as 7d306a71, and says the company was not charged
+  0bb6673c: the company is the victim
+  a6ee1acb: the company is the victim, and no claim is made against it
+  2f02467d: the claim against the companies was dismissed
+  9ab5f068: about two companies and two football clubs
+  b9d7709a: two companies, and mentions forest burning
+  bf073450: mostly a trading risk warning
+  9823d960: mentions major warning signs
+  3892d2c9: advises against the shares
+  5c83b851: about the risk of running out of cash

@@ -1,0 +1,17 @@
+# The go/no-go check (D-030). The rule was fixed in the Week 3 plan before any scoring.
+articles_config: go_no_go_articles.yaml
+cases_csv: eval/splits/go_no_go_v1.csv
+cases_lock: eval/splits/go_no_go_v1.lock.json
+cases_path: data/processed/news/go_no_go_cases.jsonl
+seed: 20261227
+words_per_article: 200
+dev_cases: 10
+benign_per_case: 2
+more_benign_per_case: 16
+companies: [Norvane Group, Tellmark Group, Quorvia Group, Bexley Tarn Group, Ostrivar Group, Halvenne Group,
+  Pellorin Group, Dravenport Group, Cindermoor Group, Yaltrix Group, Fenwarrow Group, Lumestra Group,
+  Kestovar Group, Marrowind Group, Zephoric Group, Aldenvoss Group, Trelloway Group, Brunovex Group,
+  Corvandale Group, Ismerra Group, Wexholm Group, Oakenstrid Group, Vantrelle Group, Jorviken Group,
+  Selbourne Quay Group, Grevanta Group, Moxendale Group, Rivenholt Group, Ulvaston Group, Thessaly Row Group,
+  Ebonwick Group, Paxtoria Group, Dunmarrow Group, Calvessa Group, Hexborne Group, Larkenfeld Group,
+  Nimbrell Group, Stavengard Group, Averlock Group, Zindaro Group]
