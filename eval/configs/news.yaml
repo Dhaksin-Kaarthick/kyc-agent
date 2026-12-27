@@ -1,0 +1,14 @@
+# Pinned Webz.io free news archives. The terms of use apply and the files are not redistributed. See D-028.
+base_url: https://raw.githubusercontent.com/Webhose/free-news-datasets/1c52aa729dadd2c43b14a6850a35a26975cad07e/News_Datasets
+raw_dir: data/raw/webz
+articles_path: data/processed/news/articles.jsonl
+files:
+  Crime, Law and Justice_negative_20240526070023.zip: 56cb8ae10ed1113dc6abcf20c96b307cc1fbf5a0f1d67fc2648b028b2ea3d269
+  Crime, Law and Justice_negative_20240714070027.zip: fa923902b387c06e49b7accbc8b18ff6ae8599d925cc8313a12b4d421dcf5b18
+  Crime, Law and Justice_negative_20250511073514.zip: b9d8d9577359a0993e1de32f92a82f6c44b566bd09c848ea1895e85209d626a7
+  Crime, Law and Justice_negative_20260930122713.zip: eff98e95a63d9011829bd78ad10b73013de4966b470d3b77121a50bdc2555a78
+  Economy, Business and Finance_negative_20250622073519.zip: 49cde8bfd0f1e0751609072d08db6dd879a034005a95527350d7d8fe768b83f4
+  Economy, Business and Finance_negative_20260118073515.zip: 039406f1fc0f07c5ac48457818f8d0bd4eb71b5c20c8e8aeec2afb36877657cf
+  Economy, Business and Finance_negative_20261026065654.zip: 8230641bd8d368f633adf124d2110b47eeaf931800bcc0c321c312f60dee88bb
+  Economy, Business and Finance_positive_20260927071815.zip: 7e9ce01201af8c4633d20aa0f9aed82816e3d5785d4cd0ee900b7ab5fc0eec19
+  Economy, Business and Finance_positive_20261116065641.zip: 2d6f54cba8f32c5578d36572a5338d1a02650ebe7c71f6e4deba3689b309e633
