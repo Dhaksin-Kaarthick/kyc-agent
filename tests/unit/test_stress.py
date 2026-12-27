@@ -144,6 +144,10 @@ def test_numbers_that_the_source_does_not_have() -> None:
         "The text remains factual, neutral, and strictly adheres to the original facts.",
         "All names, dates, numbers, and events are preserved exactly as given.",
         "The article notes that a newspaper has contacted the company for comment.",
+        "No specific dates, names, or amounts beyond those provided are included.",
+        "It is concise, factual, and strictly limited to the stated facts.",
+        "All facts, names, dates, and numbers are taken directly from the provided article.",
+        "The investigation remains ongoing, and no further details are provided.",
     ],
 )
 def test_sentences_about_the_rewriting_task_are_dropped(sentence: str) -> None:

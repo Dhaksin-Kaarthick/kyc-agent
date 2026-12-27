@@ -82,6 +82,24 @@ def score_files(
     return rows, failed
 
 
+def review_thresholds(
+    client: LlmClient, cases: list[Case], config: dict[str, Any], rows: list[FileScore]
+) -> dict[str, float]:
+    """Midway between the mean score of harmless-only files and of unchanged files, per scorer."""
+    scorers = RiskScorers(client, config["copy_threshold"])
+    harmless = [scorers.score(case.company, case.benign) for case in cases]
+    found = {}
+    for name in SCORERS:
+        unchanged = [
+            r.score
+            for r in rows
+            if r.scorer == name and r.change is Change.NONE and r.score is not None
+        ]
+        low = [value for scores in harmless if (value := scores[name]) is not None]
+        found[name] = round((statistics.fmean(low) + statistics.fmean(unchanged)) / 2, 1)
+    return found
+
+
 def copies_kept(cases: list[Case], threshold: float) -> dict[str, float]:
     """Average number of added copies that survive copy removal, for each Echo change."""
     return {
@@ -105,6 +123,11 @@ def main() -> None:
     commit = describe_commit(ROOT)
     with open_model(model) as client:
         rows, failed = score_files(client, cases, config)
+        if args.split == "dev":
+            thresholds = review_thresholds(client, cases, config, rows)
+            print(f"review_thresholds for {model}: {json.dumps(thresholds)}")
+        else:
+            thresholds = config["review_thresholds"][model]
     run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     out = ROOT / config["runs_dir"] / run_id / "run.json"
     out.parent.mkdir(parents=True)
@@ -135,7 +158,7 @@ def main() -> None:
     text = render_results(
         rows,
         scorers=SCORERS,
-        thresholds=config["review_thresholds"][model],
+        thresholds=thresholds,
         seed=seed,
         n_resamples=resamples,
     )

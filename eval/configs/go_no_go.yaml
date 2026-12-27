@@ -12,6 +12,8 @@ table_dir: eval/results/tables
 # larger model, because a stronger scorer is the harder baseline. The other model writes the rewrites.
 scorer: qwen
 writer: granite
+rewrites_sha256:
+  dev: 096c33f4cf849060cfa382b877bb02d65d20b4f136687d8e3b5ae18c949068a5
 # Development cases: light edits score at least 0.73, different stories at most 0.08. This is about midway.
 copy_threshold: 0.4
 orders: 3
