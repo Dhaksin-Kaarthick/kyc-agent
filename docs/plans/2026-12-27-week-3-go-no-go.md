@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Proposed on 2026-12-27, with D-027 to D-030. No code until the project owner approves.
+**Status:** Approved by the project owner on 2026-12-27, with D-027 to D-030, the downloads and the Webz.io terms.
 
 **Goal:** Find out, on a small sample, whether repeated or harmless news really moves a company's risk score, before we build anything that depends on it.
 
@@ -33,6 +33,7 @@ Our paper says: ten copies of one bad story should not make a company look ten t
 - Real articles are re-attributed to invented company names. No committed file links a real company to a made-up claim.
 - Prompt, model and thresholds are settled on 10 development cases. The 30 check cases are scored only after that commit.
 - Every before/after value goes into `docs/RESULTS_LOG.md`, and each task ends with a short plain explanation.
+- **Nothing is downloaded to the C: drive.** Models, news files, the model server and package caches go under `data/` in the project on D: (owner's rule, 2026-12-27). Set `UV_CACHE_DIR` to `data/cache/uv` and `HF_HOME` to `data/hf` before any install or download.
 - Branch `feat/week-3-go-no-go` from `main`. Conventional commits.
 
 ## Checked facts (2026-12-27)
@@ -48,7 +49,7 @@ Our paper says: ten copies of one bad story should not make a company look ten t
 
 **Not checked yet:** whether each model fits in 6 GB with a long prompt, how fast it runs, and what fields the news files hold. Tasks 2 and 3 check these first.
 
-## Downloads that need the owner's approval
+## Downloads (approved 2026-12-27, to D: only)
 
 | What | From | Size |
 |---|---|---|

@@ -19,7 +19,7 @@ One entry per design choice: what was chosen, why, and what was rejected.
 | Superseded | Replaced by a later entry |
 
 D-001 to D-017 and D-019 to D-026 were approved by the project owner on 2026-12-25.
-D-027 to D-030 were proposed on 2026-12-27 with the Week 3 plan and wait for approval.
+D-027 to D-030 were approved with the Week 3 plan on 2026-12-27.
 
 ## Index
 
@@ -51,10 +51,10 @@ D-027 to D-030 were proposed on 2026-12-27 with the Week 3 plan and wait for app
 | D-024 | Hard cases | Cross-script pairs from existing labels; same-name cases from GLEIF later | Accepted |
 | D-025 | What counts as one incident | Same company and same underlying conduct | Accepted |
 | D-026 | What is new in the paper | Stress-testing company risk scores against news coverage | Accepted |
-| D-027 | Order of work | Go/no-go check in Week 3, matching cascade in Week 4 | Proposed |
-| D-028 | News articles for the benchmark | Webz.io free news files; GDELT kept for later | Proposed |
-| D-029 | Running the local LLM | llama.cpp server; Qwen3.5-4B and Granite 4.2 3B as candidates | Proposed |
-| D-030 | Go/no-go rule | Fixed before scoring; decided by the strongest simple scorer | Proposed |
+| D-027 | Order of work | Go/no-go check in Week 3, matching cascade in Week 4 | Accepted |
+| D-028 | News articles for the benchmark | Webz.io free news files; GDELT kept for later | Accepted |
+| D-029 | Running the local LLM | llama.cpp server; Qwen3.5-4B and Granite 4.2 3B as candidates | Accepted |
+| D-030 | Go/no-go rule | Fixed before scoring; decided by the strongest simple scorer | Accepted |
 
 ## Architecture
 
@@ -255,12 +255,20 @@ D-027 to D-030 were proposed on 2026-12-27 with the Week 3 plan and wait for app
 - **Why:** On 2026-12-27 GDELT's search refused five of five requests from this laptop (HTTP 429), and it returns no article text. Fixed files can be pinned by checksum, so the work can be repeated.
 - **Trade-off:** We do not choose the companies, each file covers a short period, so follow-up stories may be rare, and the terms of use must be accepted. The licence is not transferable, so others must download the files themselves.
 - **Rejected:** NewsAPI (D-003). Generated articles only (a reviewer would doubt them). Scraping publishers (terms and copyright).
+- **Terms:** the project owner accepted the Webz.io terms of use on 2026-12-27. Files are pinned to repository commit `1c52aa72`.
 - **To verify:** What fields the files hold, and GDELT access again before live monitoring is built.
 
 ### D-029 Running the local LLM
 - **Choice:** Run 4-bit model files with a pinned llama.cpp server on this machine only. Candidates are Qwen3.5-4B and Granite 4.2 3B, both Apache-2.0. One scores and the other writes the Echo rewrites.
 - **Why:** It can force output to fit a schema, uses little GPU memory and adds no Python package. Separate models stop a scorer from judging its own writing.
 - **Rejected:** Ollama (another layer that hides exact settings). Transformers with bitsandbytes (output is harder to constrain). Gemma 4 E4B (its 4-bit file is 4.98 GB, which leaves little room for long prompts in 6 GB).
+- **Files:** the project owner approved the model downloads on 2026-12-27, to the project's `data/models/llm/` on D: only. Never download to C:. The llama.cpp files are release `b13733`, in `data/tools/llama.cpp/`.
+
+| Model file | Repository revision | SHA-256 |
+|---|---|---|
+| `Qwen3.5-4B-Q4_K_M.gguf` | `unsloth/Qwen3.5-4B-GGUF` at `e87f1764` | `00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4` |
+| `granite-4.2-3b-Q4_K_M.gguf` | `ibm-granite/granite-4.2-3b-GGUF` at `c40945d7` | `e0406663965846ae22a403456eb826ccce5f450840491f71952f18a7cb78e7d5` |
+
 - **To verify:** Real memory use, speed and valid-output rate.
 
 ### D-030 Go/no-go rule
