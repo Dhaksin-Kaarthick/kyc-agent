@@ -1,0 +1,10 @@
+# Local language models, downloaded to data/models/llm (D-029). Answers are cached per model file.
+executable: data/tools/llama.cpp/b13733/llama-server.exe
+model_dir: data/models/llm
+cache_dir: data/cache/llm
+log_dir: data/cache/llm/logs
+port: 8089
+settings: {context_tokens: 16384, max_output_tokens: 512, seed: 20261227}
+models:
+  qwen: {file: Qwen3.5-4B-Q4_K_M.gguf, sha256: 00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4}
+  granite: {file: granite-4.2-3b-Q4_K_M.gguf, sha256: e0406663965846ae22a403456eb826ccce5f450840491f71952f18a7cb78e7d5}
