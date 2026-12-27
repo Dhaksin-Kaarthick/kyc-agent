@@ -19,6 +19,7 @@ One entry per design choice: what was chosen, why, and what was rejected.
 | Superseded | Replaced by a later entry |
 
 D-001 to D-017 and D-019 to D-026 were approved by the project owner on 2026-12-25.
+D-027 to D-030 were proposed on 2026-12-27 with the Week 3 plan and wait for approval.
 
 ## Index
 
@@ -50,6 +51,10 @@ D-001 to D-017 and D-019 to D-026 were approved by the project owner on 2026-12-
 | D-024 | Hard cases | Cross-script pairs from existing labels; same-name cases from GLEIF later | Accepted |
 | D-025 | What counts as one incident | Same company and same underlying conduct | Accepted |
 | D-026 | What is new in the paper | Stress-testing company risk scores against news coverage | Accepted |
+| D-027 | Order of work | Go/no-go check in Week 3, matching cascade in Week 4 | Proposed |
+| D-028 | News articles for the benchmark | Webz.io free news files; GDELT kept for later | Proposed |
+| D-029 | Running the local LLM | llama.cpp server; Qwen3.5-4B and Granite 4.2 3B as candidates | Proposed |
+| D-030 | Go/no-go rule | Fixed before scoring; decided by the strongest simple scorer | Proposed |
 
 ## Architecture
 
@@ -239,6 +244,32 @@ D-001 to D-017 and D-019 to D-026 were approved by the project owner on 2026-12-
 - **Risks:** Our own incident grouping will make mistakes, especially on rewritten stories, and those must be reported. Tests need real articles as well as constructed ones.
 - **Next:** a systematic literature search before writing, repeated just before submission.
 
+### D-027 Order of work
+- **Choice:** Week 3 runs the go/no-go check from D-026. The matching cascade (D-004) and the GLEIF same-name cases (D-024) move to Week 4.
+- **Why:** The check can change the direction of the paper, so it should come before more building. The cascade also needs the local LLM that Week 3 sets up.
+- **Trade-off:** `CLAUDE.md` section 13 ranks hybrid matching above news work. This delays it by a week and does not drop it.
+- **Rejected:** Doing both in one week (the check would be rushed). Cascade first (weeks of work could rest on an untested idea).
+
+### D-028 News articles for the benchmark
+- **Choice:** Use pinned files from the Webz.io free news datasets for the check and the labelling pairs. Keep the text local and publish only links, titles, dates, hashes and labels. This amends D-003 for the benchmark only.
+- **Why:** On 2026-12-27 GDELT's search refused five of five requests from this laptop (HTTP 429), and it returns no article text. Fixed files can be pinned by checksum, so the work can be repeated.
+- **Trade-off:** We do not choose the companies, each file covers a short period, so follow-up stories may be rare, and the terms of use must be accepted. The licence is not transferable, so others must download the files themselves.
+- **Rejected:** NewsAPI (D-003). Generated articles only (a reviewer would doubt them). Scraping publishers (terms and copyright).
+- **To verify:** What fields the files hold, and GDELT access again before live monitoring is built.
+
+### D-029 Running the local LLM
+- **Choice:** Run 4-bit model files with a pinned llama.cpp server on this machine only. Candidates are Qwen3.5-4B and Granite 4.2 3B, both Apache-2.0. One scores and the other writes the Echo rewrites.
+- **Why:** It can force output to fit a schema, uses little GPU memory and adds no Python package. Separate models stop a scorer from judging its own writing.
+- **Rejected:** Ollama (another layer that hides exact settings). Transformers with bitsandbytes (output is harder to constrain). Gemma 4 E4B (its 4-bit file is 4.98 GB, which leaves little room for long prompts in 6 GB).
+- **To verify:** Real memory use, speed and valid-output rate.
+
+### D-030 Go/no-go rule
+- **Choice:** The verdict comes from one scorer: remove near-copies, then let the LLM read all remaining articles. A test shows a problem if the score moves at least 5 points out of 100 in the wrong direction and the 95% interval excludes zero. Both tests: go. One: narrow the paper. None: stop.
+- **Why:** Sums rise with copies and averages fall with harmless articles by arithmetic, so they prove nothing. Fixing the rule first prevents choosing it to suit the result.
+- **Control:** A separate new problem must raise the score, or the check is invalid.
+- **Trade-off:** Five points is a judgement, not a standard, and 30 cases can miss a small effect. The LLM gives a score here only because it is the baseline under test; our own system still never lets it (D-008).
+- **Rejected:** Deciding on how often review decisions flip (cases already above the threshold cannot flip upwards).
+
 ## Open decisions
 
 ### D-018 Tracing tool
@@ -261,3 +292,5 @@ Read as search summaries on 2026-12-25. Read each original before citing it in t
 10. Entity Matching using Decision Models: https://arxiv.org/abs/2610.34626 (abstract read)
 11. Can Open LLMs Clear Sanctions-Screening Alerts?: https://arxiv.org/abs/2611.28914 (abstract read)
 12. SESAMm, Forty Articles, One Controversy: https://www.sesamm.com/blog/forty-articles-one-controversy-the-data-behind-better-esg-monitoring (search summary)
+13. Webz.io free news datasets and terms of use: https://github.com/Webhose/free-news-datasets (summary of the terms read, not the full legal text)
+14. llama.cpp releases: https://github.com/ggml-org/llama.cpp/releases (file list read)
