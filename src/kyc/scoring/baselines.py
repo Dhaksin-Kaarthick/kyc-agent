@@ -4,12 +4,12 @@ These are baselines, not our method: in our own system a model never gives the s
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from kyc.common.llm import as_data
+from kyc.common.llm import InvalidOutput, as_data
 from kyc.ingestion.webz_news import Article
 from kyc.news.near_duplicates import drop_near_duplicates
 
@@ -108,13 +108,20 @@ class RiskScorers:
         )
         return self._model.complete(prompt, FileRisk).score
 
-    def score(self, company: str, articles: Sequence[Article]) -> dict[str, float]:
-        """All four scores, by scorer name."""
+    def score(self, company: str, articles: Sequence[Article]) -> dict[str, float | None]:
+        """All four scores by scorer name; None where the model gave no valid answer."""
+        _check([0.0] * len(articles))
         left = drop_near_duplicates(articles, self._copy_threshold)
-        every = [self.article(company, a) for a in articles]
+
+        def attempt(scorer: Callable[[], float]) -> float | None:
+            try:
+                return scorer()
+            except InvalidOutput:
+                return None
+
         return {
-            "sum": combine(every),
-            "mean": mean(every),
-            "dedup_sum": combine([self.article(company, a) for a in left]),
-            "dedup_joint": self.joint(company, left),
+            "sum": attempt(lambda: combine([self.article(company, a) for a in articles])),
+            "mean": attempt(lambda: mean([self.article(company, a) for a in articles])),
+            "dedup_sum": attempt(lambda: combine([self.article(company, a) for a in left])),
+            "dedup_joint": attempt(lambda: self.joint(company, left)),
         }

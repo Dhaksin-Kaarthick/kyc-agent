@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import BaseModel
 
+from kyc.common.llm import InvalidOutput
 from kyc.ingestion.webz_news import Article
 from kyc.scoring.baselines import ArticleRisk, FileRisk, RiskScorers, combine, mean
 
@@ -45,7 +46,7 @@ def test_no_articles_is_not_a_zero_score(function) -> None:  # type: ignore[no-u
         function([])
 
 
-def _scores(articles: Sequence[Article]) -> tuple[dict[str, float], FakeModel]:
+def _scores(articles: Sequence[Article]) -> tuple[dict[str, float | None], FakeModel]:
     model = FakeModel()
     return RiskScorers(model, copy_threshold=0.5).score("Norvane Group", articles), model
 
@@ -84,3 +85,29 @@ def test_empty_file_is_refused() -> None:
 def test_scores_outside_the_scale_are_invalid(schema: type[BaseModel], score: int) -> None:
     with pytest.raises(ValueError):
         schema.model_validate({"score": score})
+
+
+class Unreliable(FakeModel):
+    """Never manages a valid answer for a prompt of the given kind."""
+
+    def __init__(self, fails: type[BaseModel]) -> None:
+        super().__init__()
+        self._fails = fails
+
+    def complete[T: BaseModel](self, prompt: str, schema: type[T]) -> T:
+        if schema is self._fails:
+            raise InvalidOutput("no valid answer")
+        return super().complete(prompt, schema)
+
+
+def test_a_failed_article_answer_does_not_discard_the_joint_score() -> None:
+    articles = [_article(BAD), _article(GOOD)]
+    scores = RiskScorers(Unreliable(ArticleRisk), 0.5).score("Norvane Group", articles)
+    assert scores == {"sum": None, "mean": None, "dedup_sum": None, "dedup_joint": 80}
+
+
+def test_a_failed_joint_answer_is_missing_and_not_zero() -> None:
+    articles = [_article(BAD), _article(GOOD)]
+    scores = RiskScorers(Unreliable(FileRisk), 0.5).score("Norvane Group", articles)
+    assert scores["dedup_joint"] is None
+    assert scores["mean"] == 40
