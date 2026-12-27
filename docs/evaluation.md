@@ -64,8 +64,14 @@ Results: see [matching_embeddings.md](../eval/results/tables/matching_embeddings
 - **Fine-tuned embeddings beat it** by 0.017 to 0.027 F1. The paired interval excludes zero for every
   seed. Leaving out test pairs that overlap with train does not remove the gain.
 - **The gain is in recall. False positives go up**, from 4.1% to 6.2% on average.
-  Each matcher uses its own F1-best threshold, so this does not show which is better at an equal
-  false-positive rate.
+  Each matcher uses its own F1-best threshold, so this alone does not show which is better.
+- **At the same false-positive rate, the gain disappears.** With each threshold set on validation to
+  allow no more false positives than `fuzzy_translit` does there (3.5%), fine-tuned recall on test is
+  0.861, 0.844 and 0.897 for the three seeds, against 0.901 for fuzzy matching. The paired interval
+  for the difference is below zero for seeds 1 and 2 and includes zero for seed 3. The F1 gain above
+  therefore comes from accepting more false positives, and must not be reported without this.
+  The test false-positive rates still differ slightly (0.030 to 0.038 against 0.041); every paired
+  interval for that difference includes zero.
 - **The two make different mistakes.** Depending on the seed, 108 to 145 test pairs are right only with
   fuzzy matching and 197 to 204 only with the fine-tuned model. This is the case for combining them
   (D-004), which is not tested yet.

@@ -25,6 +25,15 @@ Dataset `4044cf5f6edb`, split `d4754fafe46c`. Thresholds chosen on validation.
 | embedding_tuned_seed2 minus fuzzy_translit | +0.0166 (+0.0038 to +0.0300) | 200 | 145 |
 | embedding_tuned_seed3 minus fuzzy_translit | +0.0267 (+0.0159 to +0.0388) | 204 | 108 |
 
+At the same false-positive rate: thresholds set so that the validation rate is at most that of fuzzy_translit (0.035). Differences are the matcher minus fuzzy_translit, with paired 95% intervals.
+
+| Matcher | Threshold | Test FPR | Test recall | Recall difference | FPR difference |
+|---|---|---|---|---|---|
+| embedding_ready | 0.899 | 0.036 | 0.735 | -0.1665 (-0.1850 to -0.1492) | -0.0045 (-0.0184 to +0.0120) |
+| embedding_tuned_seed1 | 0.942 | 0.033 | 0.861 | -0.0405 (-0.0572 to -0.0233) | -0.0085 (-0.0257 to +0.0073) |
+| embedding_tuned_seed2 | 0.948 | 0.030 | 0.844 | -0.0570 (-0.0740 to -0.0390) | -0.0105 (-0.0277 to +0.0055) |
+| embedding_tuned_seed3 | 0.925 | 0.038 | 0.897 | -0.0035 (-0.0192 to +0.0131) | -0.0025 (-0.0187 to +0.0124) |
+
 | Mean ± SD over seeds | Seeds | Test F1 | Test recall | Test FPR | F1 without train overlap | Cross-script recall |
 |---|---|---|---|---|---|---|
 | embedding_tuned | 3 | 0.949 ± 0.005 | 0.959 ± 0.010 | 0.062 ± 0.007 | 0.952 ± 0.005 | 0.781 ± 0.045 |

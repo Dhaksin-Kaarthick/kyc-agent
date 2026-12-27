@@ -15,3 +15,11 @@ Dataset `4044cf5f6edb`, split `d4754fafe46c`. Thresholds chosen on validation.
 | Test F1 difference | Value (95% CI, paired) | Only the first is right | Only the second is right |
 |---|---|---|---|
 | fuzzy_translit minus fuzzy_raw | +0.0036 (-0.0007 to +0.0076) | 22 | 10 |
+
+At the same false-positive rate: thresholds set so that the validation rate is at most that of fuzzy_raw (0.033). Differences are the matcher minus fuzzy_raw, with paired 95% intervals.
+
+| Matcher | Threshold | Test FPR | Test recall | Recall difference | FPR difference |
+|---|---|---|---|---|---|
+| fuzzy_translit | 0.917 | 0.037 | 0.898 | +0.0070 (+0.0026 to +0.0117) | +0.0000 (-0.0059 to +0.0062) |
+
+A cross-script recall of 0.000 is an estimate from a small set. Resampling cannot widen its interval, so it does not show that the true value is exactly zero.

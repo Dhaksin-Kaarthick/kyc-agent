@@ -6,7 +6,7 @@ deleted: each new experiment adds a section with **before**, **after** and **why
 Every value comes from a saved run or a committed results table. The commit in each section shows the
 exact version of the code.
 
-**Latest update:** 2026-12-25, end of Week 2.
+**Latest update:** 2026-12-27, Week 3 in progress.
 
 ## Summary
 
@@ -27,6 +27,7 @@ Change from the best Week 1 method to the trained AI model:
 | Matches found | 90.1% | 95.9% | +5.8 points | Yes |
 | Different-alphabet matches found | 25.9% | 78.1% | +52.1 points | Yes |
 | False alarms | 4.1% | 6.2% | +2.1 points | **No, worse** |
+| Matches found **at the same false-alarm limit** (added in Week 3, section 3.1) | 90.1% | 86.7% | -3.4 points | **No, worse** |
 | Time per pair | about 0.3 ms (CPU) | about 5 ms (GPU) | about 17 times slower | **No, worse** |
 
 The different-alphabet test was added in Week 2 and then run on the Week 1 methods too.
@@ -169,10 +170,35 @@ Small changes are normal when training on a graphics card.
 
 ---
 
+## Week 3
+
+### 3.1 The same matchers at the same false-alarm limit
+
+Commit `d267c25`. Same models and same test pairs as section 2.5; no F1 value changed.
+**Why:** in Week 2 the trained AI model found more matches but also raised more false alarms, so the
+comparison was not equal. Here every threshold is set on validation to allow at most the false-alarm
+rate that name matching has there (3.5%).
+
+| Method | Recall before (own best threshold) | Recall after (same limit) | FPR before | FPR after | Recall minus name matching (95% CI) |
+|---|---|---|---|---|---|
+| Name matching, letters converted | 0.901 | 0.901 | 0.041 | 0.041 | |
+| LaBSE before training | 0.890 | 0.735 | 0.134 | 0.036 | -0.167 (-0.185 to -0.149) |
+| LaBSE after training, seed 1 | 0.950 | 0.861 | 0.057 | 0.033 | -0.041 (-0.057 to -0.023) |
+| LaBSE after training, seed 2 | 0.958 | 0.844 | 0.070 | 0.030 | -0.057 (-0.074 to -0.039) |
+| LaBSE after training, seed 3 | 0.969 | 0.897 | 0.060 | 0.038 | -0.004 (-0.019 to +0.013) |
+
+**What it means:** when both must be equally careful, the AI model is worse in two runs and about equal
+in one. Last week's gain came from accepting more false alarms. The AI model still finds many
+different-alphabet matches at its own threshold, and the two methods make different mistakes, so
+combining them (Week 4) is still worth testing.
+
+---
+
 ## Limits to mention when presenting
 
 - Half of the test pairs are matches. In real screening matches are rare, so precision would be lower.
-- Each method uses its own best threshold. They have not been compared at the same false-alarm level.
+- The main tables let each method use its own best threshold. At the same false-alarm limit the trained
+  AI model is not better than name matching (section 3.1).
 - Part of LaBSE (its word table) was not trained, because the model does not fit fully in 6 GB of
   graphics memory.
 - Only LaBSE was trained, so we cannot say it is the best model after training.
