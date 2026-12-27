@@ -134,6 +134,16 @@ def test_numbers_that_the_source_does_not_have() -> None:
         "All names, dates, numbers, and terms are preserved exactly as stated.",
         "The incident occurred on the date specified in the article.",
         "This rewrite keeps every fact from the original article.",
+        "It preserves the original sequence of actions and relationships throughout.",
+        "The narrative is concise and strictly adheres to the required word count of 180 words.",
+        "No additional details beyond the facts provided are included.",
+        "The story covers the relevant facts without adding opinions or speculation.",
+        "The article does not include the publication date of the original news story.",
+        "The report uses different wording and sentence order.",
+        "The event date is the date of the notice, which is when the article was reported.",
+        "The text remains factual, neutral, and strictly adheres to the original facts.",
+        "All names, dates, numbers, and events are preserved exactly as given.",
+        "The article notes that a newspaper has contacted the company for comment.",
     ],
 )
 def test_sentences_about_the_rewriting_task_are_dropped(sentence: str) -> None:
@@ -142,5 +152,8 @@ def test_sentences_about_the_rewriting_task_are_dropped(sentence: str) -> None:
 
 
 def test_ordinary_sentences_are_kept() -> None:
-    text = "The article of association was changed. No additional fines were included. He agreed."
+    text = (
+        "The articles of association were changed. No additional fines were included. "
+        "The report said five women filed the original complaint. Critics voiced their opinions."
+    )
     assert drop_task_talk(text) == text
