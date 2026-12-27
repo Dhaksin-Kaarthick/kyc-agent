@@ -192,6 +192,8 @@ Week 2 compared matchers at different false-alarm levels. This compares recall a
 
 It does not depend on the verdict, so it can be made any time after Task 2.
 
+**Changed on 2026-12-27 (owner's decision):** the sheet waits until after the verdict. The Webz.io files hold only about 16 real same-company pairs, and GDELT still refuses requests. Only the agreement score is built now; the news source is chosen once the verdict shows which labels are needed.
+
 **Files:** create `eval/scripts/{make_label_sheet,score_labels}.py`, `src/kyc/evaluation/agreement.py`; modify `eval/annotation/news_incidents.md`; test `tests/unit/test_agreement.py`.
 
 **Interfaces, produces:** `cohen_kappa(a: Sequence[str], b: Sequence[str]) -> float`; `read_sheet(path: Path) -> list[PairLabels]`.
