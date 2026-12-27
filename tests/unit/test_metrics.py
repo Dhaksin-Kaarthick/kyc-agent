@@ -7,6 +7,7 @@ from kyc.evaluation.metrics import (
     bootstrap_f1,
     bootstrap_weights,
     compute_metrics,
+    mean_shift,
     paired_f1_difference,
     paired_fpr_difference,
     paired_recall_difference,
@@ -169,3 +170,23 @@ def test_paired_rate_differences_are_candidate_minus_baseline() -> None:
     perfect = labels.astype(np.float64)
     assert paired_fpr_difference(labels, scores, 0.5, perfect, 0.5, weights).high < 0
     assert paired_recall_difference(labels, scores, 0.5, perfect, 0.5, weights).low > 0
+
+
+def test_mean_shift_of_a_constant_is_that_constant() -> None:
+    interval = mean_shift(np.full(30, 5.0), seed=1, n_resamples=100)
+    assert (interval.low, interval.high) == (5.0, 5.0)
+
+
+def test_mean_shift_interval_covers_the_mean_and_is_repeatable() -> None:
+    shifts = np.random.default_rng(0).normal(3, 10, 30)
+    interval = mean_shift(shifts, seed=1, n_resamples=2000)
+    assert interval.low < shifts.mean() < interval.high
+    assert interval == mean_shift(shifts, seed=1, n_resamples=2000)
+    # About 1.96 standard errors either side.
+    assert interval.high - interval.low == pytest.approx(3.92 * shifts.std() / 30**0.5, rel=0.1)
+
+
+@pytest.mark.parametrize("bad", [np.array([]), np.array([1.0, np.nan])])
+def test_mean_shift_refuses_missing_values(bad: np.ndarray) -> None:
+    with pytest.raises(ValueError):
+        mean_shift(bad, seed=1, n_resamples=10)

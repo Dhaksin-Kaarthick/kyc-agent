@@ -206,3 +206,11 @@ def bootstrap_recall(scores: FloatArray, threshold: float, weights: FloatArray) 
     total = weights.sum(axis=1)
     hits = weights @ (scores >= threshold)
     return _interval(hits[total > 0] / total[total > 0])
+
+
+def mean_shift(shifts: FloatArray, seed: int, n_resamples: int) -> Interval:
+    """Percentile interval for the mean of one value per case, resampling cases."""
+    if shifts.size == 0 or not np.isfinite(shifts).all():
+        raise ValueError("every case needs a finite shift")
+    picks = np.random.default_rng(seed).integers(shifts.size, size=(n_resamples, shifts.size))
+    return _interval(shifts[picks].mean(axis=1))
