@@ -110,6 +110,20 @@ def light_edit(article: Article, variant: int) -> Article:
     )
 
 
+_TASK_TALK = re.compile(
+    r"no (additional|new|other|extra) (facts?|information|opinions?)|(exactly )?as stated\b.*$"
+    r"|(specified|stated|provided|mentioned|described) in the (original )?(article|text|source)"
+    r"|\b(this|the) (rewrite|rewritten)|original article",
+    re.IGNORECASE,
+)
+
+
+def drop_task_talk(text: str) -> str:
+    """Remove sentences in which the writing model talks about its instructions."""
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    return " ".join(s for s in sentences if not _TASK_TALK.search(s))
+
+
 def unsupported_numbers(source: str, rewrite: str) -> set[str]:
     """Numbers in a rewrite that its source does not contain."""
 

@@ -9,6 +9,7 @@ from kyc.evaluation.stress import (
     Change,
     apply_change,
     clean_text,
+    drop_task_talk,
     first_words,
     light_edit,
     rename_company,
@@ -124,3 +125,22 @@ def test_numbers_that_the_source_does_not_have() -> None:
     source = "Fined $1,200 in 2024 over 3 sites."
     assert unsupported_numbers(source, "The 2024 fine was $1200.") == set()
     assert unsupported_numbers(source, "Fined $1,500 for 3 sites.") == {"1500"}
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "No additional facts, opinions, or interpretations are included.",
+        "All names, dates, numbers, and terms are preserved exactly as stated.",
+        "The incident occurred on the date specified in the article.",
+        "This rewrite keeps every fact from the original article.",
+    ],
+)
+def test_sentences_about_the_rewriting_task_are_dropped(sentence: str) -> None:
+    text = f"Norvane Group was fined. {sentence} It will appeal."
+    assert drop_task_talk(text) == "Norvane Group was fined. It will appeal."
+
+
+def test_ordinary_sentences_are_kept() -> None:
+    text = "The article of association was changed. No additional fines were included. He agreed."
+    assert drop_task_talk(text) == text
