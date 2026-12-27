@@ -17,7 +17,7 @@ STYLES = (
     "a radio news script",
     "a trade-press item",
     "a plain-language summary for general readers",
-    "a report that starts with the reaction or the consequences",
+    "a report that starts with the main allegation",
     "a report that starts with the background",
 )
 

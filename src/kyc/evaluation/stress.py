@@ -111,12 +111,15 @@ def light_edit(article: Article, variant: int) -> Article:
 
 
 _TASK_TALK = re.compile(
-    r"\b(this|the) (article|rewrite|rewritten|text|narrative)\b|\bword (count|range|limit)\b"
+    r"\b(this|the|original|provided) (article|rewrite|rewritten|text|narrative)\b"
+    r"|\bword (count|range|limit)\b|\bprovided (source|data|facts)\b"
     r"|\b(sentence order|different wording|publication date|event date|speculation)\b"
-    r"|\b(additional|further|new|other|extra|added) (facts?|details?|information|opinions?)\b"
+    r"|\b(additional|further|new|other|extra|added) "
+    r"(facts?|details?|information|opinions?|context|interpretation)\b"
     r"|\b(facts|details|numbers|dates|terms|events)\b.*\b(preserved|as (stated|given|provided))\b"
     r"|\b(preserves|follows|adheres to) (all|the original|every)\b|\bfacts provided\b"
-    r"|\bbeyond (those|what is|the facts)\b|\bstated facts\b|\bprovided (article|text|source)\b",
+    r"|\bbeyond (those|what is|the facts)\b|\bstated facts\b|\btaken directly from\b"
+    r"|\bverified (facts|reporting)\b|\b(uncertain|unclear|unverified) or\b|\bunclear elements\b",
     re.IGNORECASE,
 )
 

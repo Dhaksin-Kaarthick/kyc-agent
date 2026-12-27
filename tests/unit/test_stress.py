@@ -148,6 +148,13 @@ def test_numbers_that_the_source_does_not_have() -> None:
         "It is concise, factual, and strictly limited to the stated facts.",
         "All facts, names, dates, and numbers are taken directly from the provided article.",
         "The investigation remains ongoing, and no further details are provided.",
+        "No additional context, opinions, or unclear elements are included.",
+        "All facts are based strictly on the provided data, including the penalty amount.",
+        "All facts, names, dates, and numbers are taken directly from the source.",
+        "The filing is based on verified reporting and factual details provided.",
+        "The lawsuit does not include any uncertain or speculative details.",
+        "The report includes only verified facts, names, dates, and numbers as presented.",
+        "The firm's contact details are listed in the original article.",
     ],
 )
 def test_sentences_about_the_rewriting_task_are_dropped(sentence: str) -> None:
@@ -159,5 +166,6 @@ def test_ordinary_sentences_are_kept() -> None:
     text = (
         "The articles of association were changed. No additional fines were included. "
         "The report said five women filed the original complaint. Critics voiced their opinions."
+        " Based on these facts, the statements were false. The program provided federal funds."
     )
     assert drop_task_talk(text) == text
