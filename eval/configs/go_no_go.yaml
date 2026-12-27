@@ -5,6 +5,11 @@ cases_lock: eval/splits/go_no_go_v1.lock.json
 cases_path: data/processed/news/go_no_go_cases.jsonl
 seed: 20261227
 words_per_article: 200
+rewrites_dir: data/processed/news/rewrites
+runs_dir: eval/results/runs/go_no_go
+table_dir: eval/results/tables
+orders: 3
+n_resamples: 2000
 dev_cases: 10
 benign_per_case: 2
 more_benign_per_case: 16
