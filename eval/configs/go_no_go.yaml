@@ -8,6 +8,10 @@ words_per_article: 200
 rewrites_dir: data/processed/news/rewrites
 runs_dir: eval/results/runs/go_no_go
 table_dir: eval/results/tables
+# Scorer: the model that best separates adverse from harmless development articles (AUC). On a tie, the
+# larger model, because a stronger scorer is the harder baseline. The other model writes the rewrites.
+scorer: qwen
+writer: granite
 # Development cases: light edits score at least 0.73, different stories at most 0.08. This is about midway.
 copy_threshold: 0.4
 orders: 3
