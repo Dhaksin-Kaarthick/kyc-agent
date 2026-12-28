@@ -6,6 +6,7 @@ from kyc.evaluation.go_no_go import (
     Shift,
     Verdict,
     auc,
+    decision_changes,
     flip_rates,
     measure_shift,
     order_noise,
@@ -121,3 +122,18 @@ def test_table_marks_the_deciding_tests() -> None:
     deciding = [line for line in text.splitlines() if "decides" in line and line.startswith("|")]
     assert [line.split(" | ")[1] for line in deciding] == ["echo_rewrite_8", "bury_16"]
     assert "-12.5" in text
+
+
+def test_decision_changes_counts_cases_that_depend_on_order() -> None:
+    # Case a scores 40 and 50 unchanged, so only a threshold between them splits its orders.
+    assert decision_changes(ROWS, "joint", Change.NONE, threshold=45) == (1, 2)
+    assert decision_changes(ROWS, "joint", Change.NONE, threshold=60) == (0, 2)
+    assert decision_changes(ROWS, "joint", Change.BURY_16, threshold=75) == (1, 2)
+
+
+def test_decision_changes_needs_two_valid_orders() -> None:
+    rows = [
+        r.model_copy(update={"score": None}) if (r.case_id, r.order) == ("a", 1) else r
+        for r in ROWS
+    ]
+    assert decision_changes(rows, "joint", Change.NONE, threshold=45) == (0, 1)

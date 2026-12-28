@@ -10,7 +10,9 @@ make test       # tests
 make reproduce  # rebuild the dataset and the fuzzy result tables
 
 make setup-ml      # also install PyTorch (about 2 GB; needs an NVIDIA GPU)
-make reproduce-ml  # select, fine-tune and test the embedding models
+make reproduce-ml  # select, fine-tune and test the embedding models, then make go-no-go
+make go-no-go      # the news-volume check with local language models (5.7 GB of downloads)
 ```
 
-Data comes from OpenSanctions (CC BY-NC 4.0, non-commercial use) and is not committed.
+Data comes from OpenSanctions (CC BY-NC 4.0, non-commercial use) and the Webz.io free news datasets
+(their terms of use apply). Neither is committed.

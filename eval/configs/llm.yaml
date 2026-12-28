@@ -6,5 +6,17 @@ log_dir: data/cache/llm/logs
 port: 8089
 settings: {context_tokens: 16384, max_output_tokens: 768, seed: 20261227}
 models:
-  qwen: {file: Qwen3.5-4B-Q4_K_M.gguf, sha256: 00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4}
-  granite: {file: granite-4.2-3b-Q4_K_M.gguf, sha256: e0406663965846ae22a403456eb826ccce5f450840491f71952f18a7cb78e7d5}
+  qwen:
+    file: Qwen3.5-4B-Q4_K_M.gguf
+    url: https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf
+    sha256: 00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4
+  granite:
+    file: granite-4.2-3b-Q4_K_M.gguf
+    url: https://huggingface.co/ibm-granite/granite-4.2-3b-GGUF/resolve/c40945d71cd90f249a56985e8155551a9188dc30/granite-4.2-3b-Q4_K_M.gguf
+    sha256: e0406663965846ae22a403456eb826ccce5f450840491f71952f18a7cb78e7d5
+# The model program for Windows with an NVIDIA GPU. Unpacked beside `executable`.
+program:
+  - url: https://github.com/ggml-org/llama.cpp/releases/download/b13733/llama-b13733-bin-win-cuda-13.5-x64.zip
+    sha256: 5ccc87ef4053244b446cf5185022af9d392ce924ef3a6fcc45911665e719f400
+  - url: https://github.com/ggml-org/llama.cpp/releases/download/b13733/cudart-llama-bin-win-cuda-13.5-x64.zip
+    sha256: c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba

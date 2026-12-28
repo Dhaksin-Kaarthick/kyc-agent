@@ -50,7 +50,7 @@ D-027 to D-030 were approved with the Week 3 plan on 2026-12-27.
 | D-023 | Embedding matcher | Names only; model chosen on validation; fine-tuned with 3 seeds | Accepted |
 | D-024 | Hard cases | Cross-script pairs from existing labels; same-name cases from GLEIF later | Accepted |
 | D-025 | What counts as one incident | Same company and same underlying conduct | Accepted |
-| D-026 | What is new in the paper | Stress-testing company risk scores against news coverage | Accepted |
+| D-026 | What is new in the paper | Stress-testing company risk scores against news coverage | Open again: the check gave no-go |
 | D-027 | Order of work | Go/no-go check in Week 3, matching cascade in Week 4 | Accepted |
 | D-028 | News articles for the benchmark | Webz.io free news files; GDELT kept for later | Accepted |
 | D-029 | Running the local LLM | llama.cpp server; Qwen3.5-4B and Granite 4.2 3B as candidates | Accepted |
@@ -241,6 +241,7 @@ D-027 to D-030 were approved with the Week 3 plan on 2026-12-27.
   - Grouping articles by event, which commercial products already do [12].
 - **Gap as found on 2026-12-25:** eight searches found no paper that tests company risk scores for these behaviours. That is not proof that none exists.
 - **Go or no-go check (Week 3):** run Echo and Burying on simple article-level scores and an averaging LLM scorer, using a small sample. If their scores barely move, there is no problem to solve and the direction must change before more is built.
+- **Outcome on 2026-12-28: no-go** by the rule in D-030 (`docs/RESULTS_LOG.md`, section 3.2). Neither Echo (+4.4 points) nor Burying (-2.8 points) passed the line with the deciding scorer, and the control worked. The direction must change before more is built on it. The project owner decides, with the mentor.
 - **Fair baselines:** exact and near-duplicate removal, as well as naive scoring. Beating only a naive sum would not convince a reviewer.
 - **Risks:** Our own incident grouping will make mistakes, especially on rewritten stories, and those must be reported. Tests need real articles as well as constructed ones.
 - **Next:** a systematic literature search before writing, repeated just before submission.
@@ -270,7 +271,8 @@ D-027 to D-030 were approved with the Week 3 plan on 2026-12-27.
 | `Qwen3.5-4B-Q4_K_M.gguf` | `unsloth/Qwen3.5-4B-GGUF` at `e87f1764` | `00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4` |
 | `granite-4.2-3b-Q4_K_M.gguf` | `ibm-granite/granite-4.2-3b-GGUF` at `c40945d7` | `e0406663965846ae22a403456eb826ccce5f450840491f71952f18a7cb78e7d5` |
 
-- **To verify:** Real memory use, speed and valid-output rate.
+- **Checked on 2026-12-27:** both models fit (about 3.4 GB of graphics memory with a 19-article file), take about 2.3 seconds per 19-article file, and gave valid output in 30 of 30 development calls. They tied on separating adverse from harmless articles, so the larger one, Qwen, scores.
+- **Found on 2026-12-28:** the server kept up to 8 GB of old prompts in main memory by default and slowed the laptop. This is switched off (`--cache-ram 0`).
 
 ### D-030 Go/no-go rule
 - **Choice:** The verdict comes from one scorer: remove near-copies, then let the LLM read all remaining articles. A test shows a problem if the score moves at least 5 points out of 100 in the wrong direction and the 95% interval excludes zero. Both tests: go. One: narrow the paper. None: stop.

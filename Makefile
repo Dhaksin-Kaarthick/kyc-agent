@@ -26,14 +26,16 @@ eval-ml:
 	uv run --group ml python eval/scripts/run_matching.py --config matching_embeddings.yaml
 	uv run --group ml python eval/scripts/make_tables.py --config matching_embeddings.yaml
 
-# Needs the model program and both model files in data/ (see eval/configs/llm.yaml).
+# Downloads about 5.7 GB into data/ the first time. Needs Windows and an NVIDIA GPU with 6 GB.
 go-no-go:
+	uv run python eval/scripts/fetch_llm.py
 	uv run python eval/scripts/import_news.py
 	uv run python eval/scripts/build_cases.py
 	uv run python eval/scripts/make_rewrites.py --split dev
 	uv run python eval/scripts/make_rewrites.py --split check
 	uv run python eval/scripts/run_go_no_go.py --split check
 	uv run python eval/scripts/run_go_no_go.py --split check --model granite
+	uv run python eval/scripts/explore_order.py
 
 reproduce-ml:
 	uv run python eval/scripts/build_dataset.py

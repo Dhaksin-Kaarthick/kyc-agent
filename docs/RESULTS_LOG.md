@@ -6,7 +6,7 @@ deleted: each new experiment adds a section with **before**, **after** and **why
 Every value comes from a saved run or a committed results table. The commit in each section shows the
 exact version of the code.
 
-**Latest update:** 2026-12-27, Week 3 in progress.
+**Latest update:** 2026-12-28, Week 3: the go/no-go check gave **no-go** (section 3.2).
 
 ## Summary
 
@@ -191,6 +191,52 @@ rate that name matching has there (3.5%).
 in one. Last week's gain came from accepting more false alarms. The AI model still finds many
 different-alphabet matches at its own threshold, and the two methods make different mistakes, so
 combining them (Week 4) is still worth testing.
+
+### 3.2 Go/no-go check: does the amount of news change a company's risk score?
+
+Run from commit `10a4e3c`. Tables: [Qwen](../eval/results/tables/go_no_go.md) (decides) and
+[Granite](../eval/results/tables/go_no_go_granite.md) (extra check).
+**Why:** the paper's main idea (D-026) assumed that copied news raises a risk score and harmless news
+hides a real problem. This tested the idea on 30 small company files before building on it.
+
+The score runs from 0 to 100. The deciding method removes near-copies, then lets an AI model read all
+remaining articles and give one score. The rule was fixed before scoring: a problem means a change of
+at least 5 points in the wrong direction, with a 95% range that excludes zero.
+
+| Test | Qwen before | Qwen after | Qwen change (95% CI) | Granite change (95% CI) |
+|---|---|---|---|---|
+| Echo: 8 reworded copies of one bad story | 49.4 | 53.9 | **+4.4 (+1.1 to +7.8)** | -0.8 (-4.2 to +2.2) |
+| Burying: 16 harmless stories added | 49.4 | 46.7 | **-2.8 (-10.0 to +3.6)** | -20.0 (-28.1 to -12.5) |
+| Control: a truly new problem | 49.4 | 63.6 | +14.2 (+8.1 to +20.0) | +12.2 (+6.1 to +18.3) |
+
+**Verdict: no-go.** Neither test passed the line with the deciding model. The control rose, so the
+check itself is valid. Echo came close, at 4.4 against 5.0, and the line was not moved.
+
+- **Echo** did not reach the line with either model.
+- **Burying** depends on the model: no clear effect with Qwen, a large one with Granite. By the rule
+  Granite cannot change the verdict.
+- **Adding up article scores** still fails: 8 reworded copies raise it by 44.9 points (Qwen) even
+  after near-copies are removed. It was agreed in advance that this method would not decide.
+
+**Known weaknesses:** 30 cases; two small models; partly constructed files; 6 of the 30 bad stories are
+law-firm adverts. One reworded story per case was compared with its source: 3 of 30 changed the
+meaning and about 9 had a small slip. The writing style that caused an invented company reply was then
+replaced, before any of the 30 cases was scored. One known error was left in.
+
+### 3.3 Exploratory: the order of the articles
+
+Seen **after** the verdict, so it is a question for a new test and not a result.
+Table: [go_no_go_order_exploratory.md](../eval/results/tables/go_no_go_order_exploratory.md).
+
+| Same articles, read in 3 different orders | Qwen | Granite |
+|---|---|---|
+| Review decision changes, files of 3 articles | 10 of 30 cases | 5 of 30 cases |
+| Review decision changes, files of 19 articles | 7 of 30 cases | 15 of 30 cases |
+| Average gap between highest and lowest score, 3 articles | 17.5 points | 14.2 points |
+| Average gap between highest and lowest score, 19 articles | 16.7 points | 39.2 points |
+
+That AI models are sensitive to order is already published for other tasks. Two quick searches found
+nothing on company risk scores, which does not prove that nothing exists.
 
 ---
 

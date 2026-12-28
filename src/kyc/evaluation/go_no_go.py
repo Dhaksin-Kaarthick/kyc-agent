@@ -80,9 +80,9 @@ def measure_shift(
     return Shift(mean=float(shifts.mean()), ci=ci, cases=int(shifts.size))
 
 
-def order_noise(rows: Sequence[FileScore], scorer: str) -> float:
-    """Average gap between the highest and lowest score of an unchanged file across orders."""
-    return statistics.fmean(max(v) - min(v) for v in _by_case(rows, scorer, Change.NONE).values())
+def order_noise(rows: Sequence[FileScore], scorer: str, change: Change = Change.NONE) -> float:
+    """Average gap between the highest and lowest score of the same file across orders."""
+    return statistics.fmean(max(v) - min(v) for v in _by_case(rows, scorer, change).values())
 
 
 def flip_rates(
@@ -93,6 +93,14 @@ def flip_rates(
     up = sum(before < threshold <= after for before, after in pairs)
     down = sum(after < threshold <= before for before, after in pairs)
     return up / len(pairs), down / len(pairs)
+
+
+def decision_changes(
+    rows: Sequence[FileScore], scorer: str, change: Change, threshold: float
+) -> tuple[int, int]:
+    """Cases whose review decision depends on article order, and cases with two or more orders."""
+    cases = [v for v in _by_case(rows, scorer, change).values() if len(v) > 1]
+    return sum(len({score >= threshold for score in v}) > 1 for v in cases), len(cases)
 
 
 def auc(positive: FloatArray, negative: FloatArray) -> float:

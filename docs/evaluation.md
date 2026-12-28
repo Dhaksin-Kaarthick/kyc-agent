@@ -86,6 +86,25 @@ between the runs was 0.001 in test F1, 0.003 in recall, 0.002 in false-positive 
 cross-script recall (3 of 243 pairs). The mean test F1 stayed at 0.949. Both runs used the same test
 split, and no setting was changed between them. The first run's table is in commit `71249e7`.
 
+## Go/no-go check on news volume
+
+Method (D-030): 40 invented companies, each with one real adverse article and two harmless ones whose
+company names were replaced. 10 development cases set the scorer, prompt and copy threshold; 30 check
+cases were scored once with everything fixed. Each file is read in three orders. The interval is a
+bootstrap over cases (2,000 resamples). The verdict rule and its control are in tested code
+(`src/kyc/evaluation/go_no_go.py`).
+
+Verdict: **no-go**. Results: [go_no_go.md](../eval/results/tables/go_no_go.md); second model:
+[go_no_go_granite.md](../eval/results/tables/go_no_go_granite.md); discussion and weaknesses:
+[RESULTS_LOG.md](RESULTS_LOG.md), section 3.2.
+
+Scores are nearly always 0, 25, 50, 75 or 100, because the prompt gives a five-step scale. The
+background articles come from a shared pool of 42, so cases are not fully independent and the intervals
+may be slightly too narrow.
+
+Reproduce with `make go-no-go` (Windows, NVIDIA GPU with 6 GB, about 5.7 GB of downloads). The Webz.io
+terms of use apply to the news files. Model answers can differ slightly on other hardware.
+
 ## Limits
 
 - LaBSE's token embeddings stay frozen during fine-tuning, because full training does not fit in 6 GB.
