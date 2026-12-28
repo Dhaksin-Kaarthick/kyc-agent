@@ -43,6 +43,8 @@ def as_data(*, title: str, text: str) -> str:
     """Wrap an article so the prompt can tell it apart from instructions."""
 
     def safe(value: str) -> str:
+        # Chat models read tokens such as <|im_end|> as control signals, even inside a message.
+        value = re.sub(r"<\s*\|", "(", re.sub(r"\|\s*>", ")", value))
         return re.sub(r"<(?=\s*/?\s*article)", "(", value, flags=re.IGNORECASE)
 
     return f"<article>\nTitle: {safe(title)}\n{safe(text)}\n</article>"
@@ -136,6 +138,8 @@ def serve(
     command += ["--parallel", "1", "--offline", "--no-ui", "--no-slots"]
     # By default the server keeps up to 8 GB of old prompts in main memory. We never reuse them.
     command += ["--cache-ram", "0"]
+    # A second barrier behind as_data(): user text is never parsed for control tokens.
+    command += ["--no-chat-input-special"]
     log.parent.mkdir(parents=True, exist_ok=True)
     with (
         log.open("w", encoding="utf-8") as output,

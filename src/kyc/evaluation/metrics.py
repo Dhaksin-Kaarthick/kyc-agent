@@ -201,6 +201,41 @@ def paired_recall_difference(
     )
 
 
+def _recalls_at_fpr(
+    labels: BoolArray, scores: FloatArray, max_fpr: float, weights: FloatArray
+) -> FloatArray:
+    """Recall in each resample, with the threshold set again in that resample."""
+    _check(labels, scores)
+    order = np.argsort(-scores[~labels], kind="stable")
+    negatives = scores[~labels][order]
+    recalls = np.zeros(len(weights))
+    for i, row in enumerate(weights):
+        passed = np.cumsum(row[~labels][order])
+        # The highest-scoring non-match that must stay out; matches have to beat it.
+        blocked = np.nonzero(passed > max_fpr * passed[-1])[0]
+        accepted = scores[labels] > (negatives[blocked[0]] if blocked.size else -np.inf)
+        total = row[labels].sum()
+        recalls[i] = (row[labels] @ accepted) / total if total else 0.0
+    return recalls
+
+
+def paired_recall_at_fpr_difference(
+    labels: BoolArray,
+    scores_a: FloatArray,
+    scores_b: FloatArray,
+    max_fpr: float,
+    weights: FloatArray,
+) -> Interval:
+    """Interval for recall of b minus a when both are held to the same false-positive rate.
+
+    Thresholds are refitted in every resample, so their uncertainty is included.
+    """
+    return _interval(
+        _recalls_at_fpr(labels, scores_b, max_fpr, weights)
+        - _recalls_at_fpr(labels, scores_a, max_fpr, weights)
+    )
+
+
 def bootstrap_recall(scores: FloatArray, threshold: float, weights: FloatArray) -> Interval:
     """Percentile interval for the share of scores at or above the threshold."""
     total = weights.sum(axis=1)

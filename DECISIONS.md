@@ -196,7 +196,7 @@ D-027 to D-030 were approved with the Week 3 plan on 2026-12-27.
 - **Choice:** Compare three multilingual models on validation, send only the winner to the test split, then fine-tune it with three seeds. Score the best similarity over all name combinations.
 - **Why:** Names only keeps the comparison with fuzzy matching fair. Choosing on validation keeps the test result honest. All three are small enough that they should fit in 6 GB; Tasks 3 and 5 of the Week 2 plan check this.
 - **Outcome on 2026-12-25:** LaBSE won on validation. Its token embeddings are frozen in fine-tuning, because training all of it needs more than 6 GB. Fine-tuned, it beats fuzzy matching on F1 and recall but has more false positives (`docs/evaluation.md`).
-- **Corrected on 2026-12-27:** at the same false-positive rate it does not beat fuzzy matching: recall is lower for two seeds and about equal for the third (`docs/RESULTS_LOG.md`, section 3.1). The case for the cascade now rests on the two methods making different mistakes and on names in different scripts.
+- **Corrected on 2026-12-28:** near a 4% false-positive rate it has no demonstrated advantage over fuzzy matching. The two curves cross there: fuzzy matching finds more below, the fine-tuned model more above (`docs/RESULTS_LOG.md`, section 3.1). At an equal limit its cross-script recall is 0.21 to 0.49, against 0.26. The case for the cascade rests mainly on the two methods making different mistakes, which is untested.
 - **Also decided:** Automatic downloads of extra compiled code by the `transformers` library are switched off, because they are not pinned.
 - **Rejected:** Larger models such as BGE-M3 for now (slower, and the cascade needs a cheap middle stage). Adding country and registration number (belongs in the cascade, where every method can use them). Training that treats other pairs in a batch as non-matches (we have real, human-labelled non-matches).
 
@@ -241,7 +241,7 @@ D-027 to D-030 were approved with the Week 3 plan on 2026-12-27.
   - Grouping articles by event, which commercial products already do [12].
 - **Gap as found on 2026-12-25:** eight searches found no paper that tests company risk scores for these behaviours. That is not proof that none exists.
 - **Go or no-go check (Week 3):** run Echo and Burying on simple article-level scores and an averaging LLM scorer, using a small sample. If their scores barely move, there is no problem to solve and the direction must change before more is built.
-- **Outcome on 2026-12-28: no-go** by the rule in D-030 (`docs/RESULTS_LOG.md`, section 3.2). Neither Echo (+4.4 points) nor Burying (-2.8 points) passed the line with the deciding scorer, and the control worked. The direction must change before more is built on it. The project owner decides, with the mentor.
+- **Outcome on 2026-12-28: no-go** by the rule in D-030 (`docs/RESULTS_LOG.md`, section 3.2). Neither Echo (+4.4 points) nor Burying (-2.8 points) passed the line with the deciding scorer. An independent review then found the check too imprecise to rule either effect out: exact copies, which should change nothing, moved the score by -5.6 points. Nothing more is built on this direction until the project owner decides, with the mentor, whether to run a better check or change direction.
 - **Fair baselines:** exact and near-duplicate removal, as well as naive scoring. Beating only a naive sum would not convince a reviewer.
 - **Risks:** Our own incident grouping will make mistakes, especially on rewritten stories, and those must be reported. Tests need real articles as well as constructed ones.
 - **Next:** a systematic literature search before writing, repeated just before submission.
@@ -279,6 +279,7 @@ D-027 to D-030 were approved with the Week 3 plan on 2026-12-27.
 - **Why:** Sums rise with copies and averages fall with harmless articles by arithmetic, so they prove nothing. Fixing the rule first prevents choosing it to suit the result.
 - **Control:** A separate new problem must raise the score, or the check is invalid.
 - **Trade-off:** Five points is a judgement, not a standard, and 30 cases can miss a small effect. The LLM gives a score here only because it is the baseline under test; our own system still never lets it (D-008).
+- **Lesson, 2026-12-28:** the rule lacked a null control. Exact copies should give a change of about zero, and they did not, because files were shuffled before copy removal. Any new check must shuffle after copy removal, require that null result, use more reading orders and state in advance how small an effect it can detect.
 - **Rejected:** Deciding on how often review decisions flip (cases already above the threshold cannot flip upwards).
 
 ## Open decisions

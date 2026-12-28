@@ -20,3 +20,12 @@ Three-article files with the same content, by the position of the adverse story:
 | granite | 1 | 56.9 | 105 |
 | granite | 2 | 70.1 | 46 |
 | granite | 3 | 73.3 | 29 |
+
+Null test: 8 exact copies are all removed, so the score should not move. Copy removal
+keeps the first copy after shuffling, which moves the bad story towards the front.
+Files that open with the bad story: 36% unchanged, 81% with exact copies, 89% with rewrites (in any version).
+
+| Model | Exact copies minus unchanged (should be 0) | Rewrites minus exact copies | Rewrites minus unchanged, by order |
+|---|---|---|---|
+| qwen | -5.6 (-9.2 to -1.7) | +10.0 (+5.3 to +15.0) | +5.8, +7.5, +0.0 |
+| granite | -4.7 (-9.7 to +0.0) | +3.9 (-0.8 to +9.2) | -0.8, +0.0, -1.7 |

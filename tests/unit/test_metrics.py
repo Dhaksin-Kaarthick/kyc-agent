@@ -10,6 +10,7 @@ from kyc.evaluation.metrics import (
     mean_shift,
     paired_f1_difference,
     paired_fpr_difference,
+    paired_recall_at_fpr_difference,
     paired_recall_difference,
     threshold_at_fpr,
 )
@@ -190,3 +191,43 @@ def test_mean_shift_interval_covers_the_mean_and_is_repeatable() -> None:
 def test_mean_shift_refuses_missing_values(bad: np.ndarray) -> None:
     with pytest.raises(ValueError):
         mean_shift(bad, seed=1, n_resamples=10)
+
+
+def _ranked(n: int = 400) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    labels, scores = _data(n)
+    weights = bootstrap_weights([ClusterPair(f"c{i}", f"c{i}") for i in range(n)], 3, 200)
+    return labels, scores, weights
+
+
+def test_recall_at_fpr_difference_is_zero_for_the_same_ranking() -> None:
+    labels, scores, weights = _ranked()
+    # Squaring keeps the order, so the refitted thresholds must accept exactly the same pairs.
+    interval = paired_recall_at_fpr_difference(labels, scores, scores**2, 0.05, weights)
+    assert interval.low == interval.high == 0.0
+
+
+def test_recall_at_fpr_difference_matches_the_plain_calculation() -> None:
+    labels, scores, _ = _ranked()
+    other = np.random.default_rng(5).random(labels.size)
+    once = np.ones((1, labels.size))
+
+    def recall(values: np.ndarray) -> float:
+        return compute_metrics(labels, values, threshold_at_fpr(labels, values, 0.1)).recall
+
+    interval = paired_recall_at_fpr_difference(labels, scores, other, 0.1, once)
+    assert interval.low == pytest.approx(recall(other) - recall(scores))
+
+
+def test_refitting_the_threshold_widens_the_interval() -> None:
+    labels, scores, weights = _ranked()
+    other = labels * 0.3 + np.random.default_rng(5).random(labels.size) * 0.7
+    fixed = paired_recall_difference(
+        labels,
+        scores,
+        threshold_at_fpr(labels, scores, 0.05),
+        other,
+        threshold_at_fpr(labels, other, 0.05),
+        weights,
+    )
+    refitted = paired_recall_at_fpr_difference(labels, scores, other, 0.05, weights)
+    assert refitted.high - refitted.low > fixed.high - fixed.low

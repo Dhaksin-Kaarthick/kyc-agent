@@ -40,6 +40,7 @@ UP, DOWN, FLAT = _shift(9, 4, 14), _shift(-9, -14, -4), _shift(1, -2, 4)
         (_shift(4.9, 3, 7), FLAT, UP, Verdict.NO_GO),
         (_shift(5.0, 3, 7), FLAT, UP, Verdict.NARROW),
         (_shift(9, 0, 18), FLAT, UP, Verdict.NO_GO),
+        (FLAT, _shift(-9, -18, 1), UP, Verdict.NO_GO),
         (FLAT, _shift(-4.9, -7, -3), UP, Verdict.NO_GO),
         (FLAT, _shift(-5.0, -7, -3), UP, Verdict.NARROW),
     ],

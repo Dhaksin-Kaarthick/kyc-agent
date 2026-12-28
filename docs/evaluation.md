@@ -65,13 +65,14 @@ Results: see [matching_embeddings.md](../eval/results/tables/matching_embeddings
   seed. Leaving out test pairs that overlap with train does not remove the gain.
 - **The gain is in recall. False positives go up**, from 4.1% to 6.2% on average.
   Each matcher uses its own F1-best threshold, so this alone does not show which is better.
-- **At the same false-positive rate, the gain disappears.** With each threshold set on validation to
-  allow no more false positives than `fuzzy_translit` does there (3.5%), fine-tuned recall on test is
-  0.861, 0.844 and 0.897 for the three seeds, against 0.901 for fuzzy matching. The paired interval
-  for the difference is below zero for seeds 1 and 2 and includes zero for seed 3. The F1 gain above
-  therefore comes from accepting more false positives, and must not be reported without this.
-  The test false-positive rates still differ slightly (0.030 to 0.038 against 0.041); every paired
-  interval for that difference includes zero.
+- **Near a 4% false-positive rate there is no demonstrated gain.** With each threshold set on validation
+  to allow no more false positives than `fuzzy_translit` does there (3.5%), fine-tuned recall on test is
+  0.861, 0.844 and 0.897 for the three seeds, against 0.901. The achieved test rates differ, though
+  (0.030 to 0.038 against 0.041), and those paired intervals treat the thresholds as fixed. Read at
+  equal test rates, the curves cross near 4%: fuzzy matching has higher recall below, the fine-tuned
+  model above ([matching_recall_by_fpr.md](../eval/results/tables/matching_recall_by_fpr.md)). With the
+  threshold refitted in every resample, intervals include zero for all seeds from 2% to 5%, and exclude
+  it for two of three seeds at 6%. The F1 gain must be reported together with this.
 - **The two make different mistakes.** Depending on the seed, 108 to 145 test pairs are right only with
   fuzzy matching and 197 to 204 only with the fine-tuned model. This is the case for combining them
   (D-004), which is not tested yet.
@@ -94,7 +95,9 @@ cases were scored once with everything fixed. Each file is read in three orders.
 bootstrap over cases (2,000 resamples). The verdict rule and its control are in tested code
 (`src/kyc/evaluation/go_no_go.py`).
 
-Verdict: **no-go**. Results: [go_no_go.md](../eval/results/tables/go_no_go.md); second model:
+Verdict: **no-go** by the fixed rule, but the check cannot rule the effects out: exact copies, which
+should change nothing, moved the deciding score by -5.6 points because files are shuffled before copy
+removal. Results: [go_no_go.md](../eval/results/tables/go_no_go.md); second model:
 [go_no_go_granite.md](../eval/results/tables/go_no_go_granite.md); discussion and weaknesses:
 [RESULTS_LOG.md](RESULTS_LOG.md), section 3.2.
 
@@ -103,7 +106,8 @@ background articles come from a shared pool of 42, so cases are not fully indepe
 may be slightly too narrow.
 
 Reproduce with `make go-no-go` (Windows, NVIDIA GPU with 6 GB, about 5.7 GB of downloads). The Webz.io
-terms of use apply to the news files. Model answers can differ slightly on other hardware.
+terms of use apply to the news files. The rewrites are pinned by checksum, and a model can word them
+differently on other hardware; the script then stops instead of using different text.
 
 ## Limits
 

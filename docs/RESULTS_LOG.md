@@ -6,7 +6,8 @@ deleted: each new experiment adds a section with **before**, **after** and **why
 Every value comes from a saved run or a committed results table. The commit in each section shows the
 exact version of the code.
 
-**Latest update:** 2026-12-28, Week 3: the go/no-go check gave **no-go** (section 3.2).
+**Latest update:** 2026-12-28, Week 3: the go/no-go check gave **no-go**, and a review
+found the check less certain than first reported (section 3.2). Section 3.1 was corrected too.
 
 ## Summary
 
@@ -27,7 +28,7 @@ Change from the best Week 1 method to the trained AI model:
 | Matches found | 90.1% | 95.9% | +5.8 points | Yes |
 | Different-alphabet matches found | 25.9% | 78.1% | +52.1 points | Yes |
 | False alarms | 4.1% | 6.2% | +2.1 points | **No, worse** |
-| Matches found **at the same false-alarm limit** (added in Week 3, section 3.1) | 90.1% | 86.7% | -3.4 points | **No, worse** |
+| Matches found **at the same false-alarm limit** (added in Week 3, section 3.1) | 90.1% | 86.7% | -3.4 points | **Not clear** |
 | Time per pair | about 0.3 ms (CPU) | about 5 ms (GPU) | about 17 times slower | **No, worse** |
 
 The different-alphabet test was added in Week 2 and then run on the Week 1 methods too.
@@ -187,14 +188,33 @@ rate that name matching has there (3.5%).
 | LaBSE after training, seed 2 | 0.958 | 0.844 | 0.070 | 0.030 | -0.057 (-0.074 to -0.039) |
 | LaBSE after training, seed 3 | 0.969 | 0.897 | 0.060 | 0.038 | -0.004 (-0.019 to +0.013) |
 
-**What it means:** when both must be equally careful, the AI model is worse in two runs and about equal
-in one. Last week's gain came from accepting more false alarms. The AI model still finds many
-different-alphabet matches at its own threshold, and the two methods make different mistakes, so
-combining them (Week 4) is still worth testing.
+**Corrected on 2026-12-28 after an independent review.** This section first said that the AI model is
+"worse". That was too strong, for two reasons: the AI model ended up slightly more careful on the test
+pairs (FPR 0.030 to 0.038, against 0.041), and the ranges above treat the thresholds as exactly known.
+Comparing both along the whole range gives a fairer picture:
+
+| Recall at the same test FPR | 2% | 3% | 4% | 5% | 6% |
+|---|---|---|---|---|---|
+| Name matching, letters converted | 0.875 | 0.893 | 0.900 | 0.908 | 0.912 |
+| LaBSE after training, seed 1 | 0.667 | 0.839 | 0.911 | 0.941 | 0.952 |
+| LaBSE after training, seed 2 | 0.661 | 0.843 | 0.890 | 0.921 | 0.939 |
+| LaBSE after training, seed 3 | 0.716 | 0.834 | 0.916 | 0.950 | 0.968 |
+
+Table with ranges: [matching_recall_by_fpr.md](../eval/results/tables/matching_recall_by_fpr.md).
+
+**What it means:** in this test set the two methods cross near a 4% false-alarm rate. Name matching
+finds more matches when very few false alarms are allowed; the trained AI model finds more when about
+5% or more are allowed. With thresholds treated as uncertain, no difference between 2% and 5% is
+clear, and at 6% two of the three runs are clearly better than name matching. So the AI model has **no
+proven advantage near 4%**, and it is not proven worse either.
+
+**Different alphabets:** at the same 3.5% limit the AI model finds 33%, 21% and 49% of these matches in
+the three runs, against 26% for name matching. The 78% quoted for Week 2 needs its looser threshold.
 
 ### 3.2 Go/no-go check: does the amount of news change a company's risk score?
 
-Run from commit `10a4e3c`. Tables: [Qwen](../eval/results/tables/go_no_go.md) (decides) and
+Qwen ran from commit `10a4e3c` and Granite from `5a42b28`. Some Qwen answers were saved the evening
+before, from commit `ca1db69`; the change in between only limits memory use. Tables: [Qwen](../eval/results/tables/go_no_go.md) (decides) and
 [Granite](../eval/results/tables/go_no_go_granite.md) (extra check).
 **Why:** the paper's main idea (D-026) assumed that copied news raises a risk score and harmless news
 hides a real problem. This tested the idea on 30 small company files before building on it.
@@ -209,17 +229,32 @@ at least 5 points in the wrong direction, with a 95% range that excludes zero.
 | Burying: 16 harmless stories added | 49.4 | 46.7 | **-2.8 (-10.0 to +3.6)** | -20.0 (-28.1 to -12.5) |
 | Control: a truly new problem | 49.4 | 63.6 | +14.2 (+8.1 to +20.0) | +12.2 (+6.1 to +18.3) |
 
-**Verdict: no-go.** Neither test passed the line with the deciding model. The control rose, so the
-check itself is valid. Echo came close, at 4.4 against 5.0, and the line was not moved.
+**Verdict: no-go** by the rule fixed beforehand, and it was not changed afterwards. **It does not show
+that the effects are absent.** An independent review found that the check is too imprecise to settle
+Echo or Burying:
 
-- **Echo** did not reach the line with either model.
-- **Burying** depends on the model: no clear effect with Qwen, a large one with Granite. By the rule
-  Granite cannot change the verdict.
+- **A test that should give zero does not.** Eight exact copies are all removed, so the score should not
+  move, but it fell by 5.6 points (-9.2 to -1.7) with Qwen. The files are shuffled before copies are
+  removed, which moves the bad story to the front, and the models react to order (section 3.3). The
+  Echo result went through the same step, so it may be off by several points in either direction. The
+  development runs already showed this (-5.8) and it should have been caught then.
+- **Echo** missed by very little: scores move in steps of 25, and it was 16 net steps where 18 were
+  needed. Its three reading orders alone give +5.8, +7.5 and 0.0. With Granite there was no effect.
+- **Burying** was measured too roughly: a true drop of 5 points would usually have been missed. With
+  Granite the drop is large. By the rule Granite cannot change the verdict.
+- **Review decisions** moved more than the average: with 16 harmless stories, 27% of cases (Qwen) and
+  30% (Granite) were no longer sent for review. Exact copies alone did this in 20% of cases with Qwen, so
+  this is not clean evidence either.
+- **Four** harmless stories raised the Qwen score by 6.7 points (+2.8 to +10.6), which nobody expected.
 - **Adding up article scores** still fails: 8 reworded copies raise it by 44.9 points (Qwen) even
   after near-copies are removed. It was agreed in advance that this method would not decide.
 
-**Known weaknesses:** 30 cases; two small models; partly constructed files; 6 of the 30 bad stories are
-law-firm adverts. One reworded story per case was compared with its source: 3 of 30 changed the
+**What a better check needs:** shuffle after removing copies, more reading orders, more cases, a finer
+scale, and a rule that exact copies must give about zero.
+
+**Other weaknesses:** 30 cases; two small models; partly constructed files; 6 of the 30 bad stories are
+law-firm adverts; the same 42 harmless articles serve the development and the check cases; a few
+stories still hold clues to the real company, such as a founder's name. One reworded story per case was compared with its source: 3 of 30 changed the
 meaning and about 9 had a small slip. The writing style that caused an invented company reply was then
 replaced, before any of the 30 cases was scored. One known error was left in.
 
@@ -243,8 +278,9 @@ nothing on company risk scores, which does not prove that nothing exists.
 ## Limits to mention when presenting
 
 - Half of the test pairs are matches. In real screening matches are rare, so precision would be lower.
-- The main tables let each method use its own best threshold. At the same false-alarm limit the trained
-  AI model is not better than name matching (section 3.1).
+- The main tables let each method use its own best threshold. Near a 4% false-alarm rate the trained AI
+  model has no proven advantage over name matching (section 3.1).
+- The Week 3 go/no-go check gave no-go but is imprecise (section 3.2).
 - Part of LaBSE (its word table) was not trained, because the model does not fit fully in 6 GB of
   graphics memory.
 - Only LaBSE was trained, so we cannot say it is the best model after training.
