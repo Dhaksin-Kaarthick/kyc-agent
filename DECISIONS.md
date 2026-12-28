@@ -20,6 +20,7 @@ One entry per design choice: what was chosen, why, and what was rejected.
 
 D-001 to D-017 and D-019 to D-026 were approved by the project owner on 2026-12-25.
 D-027 to D-030 were approved with the Week 3 plan on 2026-12-27.
+D-031 and D-032 were proposed on 2026-12-28 and wait for approval.
 
 ## Index
 
@@ -55,6 +56,8 @@ D-027 to D-030 were approved with the Week 3 plan on 2026-12-27.
 | D-028 | News articles for the benchmark | Webz.io free news files; GDELT kept for later | Accepted |
 | D-029 | Running the local LLM | llama.cpp server; Qwen3.5-4B and Granite 4.2 3B as candidates | Accepted |
 | D-030 | Go/no-go rule | Fixed before scoring; decided by the strongest simple scorer | Accepted |
+| D-031 | Result the paper rests on | Low-cost company matching; news stability stays in the system | Proposed |
+| D-032 | Fresh test set | `final_v1`, opened once after all choices are made | Proposed |
 
 ## Architecture
 
@@ -281,6 +284,19 @@ D-027 to D-030 were approved with the Week 3 plan on 2026-12-27.
 - **Trade-off:** Five points is a judgement, not a standard, and 30 cases can miss a small effect. The LLM gives a score here only because it is the baseline under test; our own system still never lets it (D-008).
 - **Lesson, 2026-12-28:** the rule lacked a null control. Exact copies should give a change of about zero, and they did not, because files were shuffled before copy removal. Any new check must shuffle after copy removal, require that null result, use more reading orders and state in advance how small an effect it can detect.
 - **Rejected:** Deciding on how often review decisions flip (cases already above the threshold cannot flip upwards).
+
+### D-031 Result the paper rests on
+- **Choice:** Rest the paper on company matching: how much of the accuracy of large AI models simple, cheap signals can reach, and where they fail. This would replace D-026 as the paper's main contribution. The news part of the system is still built as planned.
+- **Why:** Papers from 2026 already cover order effects, copied evidence and separating reading from combining. The matching question has expert labels, and the dataset's authors name low-cost and cross-script matching as open.
+- **Rejected:** News stability as the main result, for now (crowded, needs hand labels, and our one check was flawed). It is the fallback.
+- **Trade-off:** Reviewers may see a comparison and not a new method. The research claim in `CLAUDE.md` would need the owner's edit.
+- **Details:** `docs/plans/2026-12-28-strengthen-weeks-1-3.md`.
+
+### D-032 Fresh test set
+- **Choice:** Freeze 3,380 unused pairs from the test partition as `final_v1` and open it once.
+- **Why:** The `pairs_v2` test split has been used in three weeks. Each look makes its results a little less trustworthy.
+- **Rejected:** Reusing the old test split for the final claim. Drawing new pairs from the train or validation partitions (methods have seen those companies).
+- **Limit:** It uses every remaining labelled non-match in the test partition, so there is no second fresh test from this dataset.
 
 ## Open decisions
 
