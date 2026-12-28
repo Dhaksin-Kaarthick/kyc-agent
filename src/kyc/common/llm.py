@@ -134,6 +134,8 @@ def serve(
     command = [str(executable), "--model", str(model), "--host", "127.0.0.1", "--port", str(port)]
     command += ["--ctx-size", str(settings.context_tokens), "--gpu-layers", "all"]
     command += ["--parallel", "1", "--offline", "--no-ui", "--no-slots"]
+    # By default the server keeps up to 8 GB of old prompts in main memory. We never reuse them.
+    command += ["--cache-ram", "0"]
     log.parent.mkdir(parents=True, exist_ok=True)
     with (
         log.open("w", encoding="utf-8") as output,
