@@ -40,21 +40,31 @@ _FUZZY = {
 }
 
 
+def _embedding_config(name: str) -> dict[str, Any]:
+    config = _yaml("embedding.yaml")
+    if name.startswith("embedding_core_seed"):
+        config["training"] |= _yaml("embedding_core.yaml")["training"]
+    return config
+
+
+def tuned_model(name: str) -> tuple[Path, str]:
+    """Folder and checksum of a fine-tuned model, checked against its own record."""
+    training = _embedding_config(name)["training"]
+    path = ROOT / training["output_dir"] / f"seed_{name.rpartition('_seed')[2]}"
+    return path, read_summary(path, training_settings(_embedding_config(name))).weights_sha256
+
+
 def build_matcher(name: str) -> Matcher:
     """Build one matcher by its name in the config."""
     if name.startswith("fuzzy_"):
         return _FUZZY[name]
-    config = _yaml("embedding.yaml")
+    config = _embedding_config(name)
     core = name.startswith("embedding_core_seed")
-    if core:
-        config["training"] |= _yaml("embedding_core.yaml")["training"]
     os.environ.setdefault("HF_HOME", str(ROOT / config["model_cache"]))
     [base] = [c for c in config["candidates"] if c["name"] == config["chosen"]]
     model, revision, weights = base["model"], base["revision"], None
     if core or name.startswith("embedding_tuned_seed"):
-        folder = f"seed_{name.rpartition('_seed')[2]}"
-        path = ROOT / config["training"]["output_dir"] / folder
-        weights = read_summary(path, training_settings(config)).weights_sha256
+        path, weights = tuned_model(name)
         model, revision = str(path), None
     elif name != "embedding_ready":
         raise SystemExit(f"unknown matcher: {name}")

@@ -297,21 +297,24 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 - **Details:** `docs/plans/2026-12-28-strengthen-weeks-1-3.md`.
 
 ### D-032 Fresh test set
-- **Choice:** Freeze 3,380 unused pairs from the test partition as `final_v1` and open it once.
+- **Choice:** Freeze 3,344 unused pairs from the test partition as `final_v1` and open it once. (3,380 were planned; pairs already scored in Week 1 and repeats were left out.)
 - **Why:** The `pairs_v2` test split has been used in three weeks. Each look makes its results a little less trustworthy.
 - **Rejected:** Reusing the old test split for the final claim. Drawing new pairs from the train or validation partitions (methods have seen those companies).
-- **Limit:** It uses every remaining labelled non-match in the test partition, so there is no second fresh test from this dataset.
+- **Limit:** It uses every remaining labelled non-match in the test partition, so there is no second fresh test from this dataset. The pairs are fresh, but most companies are not: 2,416 pairs (72%) involve a company from the old test split, and 300 share a name or number with train. Results without the shared ones are reported beside the full result.
+- **Guard:** after the first opening, any change to code, settings, locked packages or model weights is refused (`kyc.evaluation.seal`).
 - **Kept closed, decided by the project owner on 2026-12-29:** it stays unopened until the language-model stage exists, so that every method meets it together. Until then, results on validation are preliminary and must be labelled so.
 
 ### D-033 Legal-form words
 - **Choice:** Remove words such as "Ltd", "ООО" and "有限公司" before comparing names. The list is `src/kyc/matching/legal_words.txt`, built from frequent words in the train split and common legal forms.
 - **Why:** They make unrelated companies look alike ("Publichne aktsionerne tovarystvo X" and "... Y") and one company look different ("X LLC" and "ООО X").
-- **Also:** the embedding model was trained again on cleaned names, so the comparison stays fair. A name made only of such words is kept as it is.
+- **Also:** the embedding model was trained again on cleaned names, so the comparison stays fair. A name made only of such words is kept as it is. Cleaning also lower-cases names, drops punctuation and joins initials, so the before/after change of the AI model cannot be credited to legal words alone.
+- **Known gaps, found in review on 2026-12-29:** "Sàrl", "sp. z o.o.", "de C.V." and Turkish capitals are not fully removed, and a single letter before initials is joined to them ("Company A B.V." becomes "abv"). To be fixed before the next training of the AI model, because both must use the same cleaning.
 - **Rejected:** A ready-made library (`fingerprints` needs `pyicu`, which has no Windows build). Weighting words by how rare they are (possible later improvement).
 
 ### D-034 Combined matcher
 - **Choice:** A logistic model over four fuzzy scores, plus whether registration numbers and countries agree or conflict, and optionally the embedding score. It is our own 25-line fit, with no new dependency.
 - **Why fitted on the calibration split:** the embedding model has seen the train split, so its scores there are too good and it would get too much weight.
+- **Odd weight, found in review:** agreeing countries lower the score slightly (-0.53) compared with a missing country; only a conflict (-2.12) works as expected. On the calibration split 70% of non-matches agree on country, against 72% of matches, so agreement says almost nothing. It must not appear in an explanation as evidence against a match.
 - **Missing values:** a record without a number neither helps nor hurts. Placeholders such as "0000" count as missing.
 - **Rejected:** Hand-set rules (harder to defend). Gradient-boosted trees (more to explain for a small gain; not tried).
 - **Consequence:** the calibration split is used for fitting, so calibration is judged on validation and the fresh test.
@@ -319,7 +322,8 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 ### D-035 Cross-script false alarms
 - **Choice:** Build non-matches between non-Latin and Latin names of different companies, picking look-alikes by spelling in one set and by an untrained embedding model in the other. Require evidence that the companies differ: no country in common, or registration numbers of the same length that conflict.
 - **Why:** The full dataset has only 11 labelled non-matches across scripts.
-- **Limit:** They are constructed, not judged by an analyst, and harder than typical pairs. Because the evidence uses country and number, only methods that see names alone can be compared on them.
+- **Limit:** They are constructed, not judged by an analyst. *Corrected on 2026-12-29 after review:* they are less alike than ordinary non-matches, not harder, so false-alarm rates on them are probably too low. Because the evidence uses country and number, only methods that see names alone can be compared on them. This does not apply to the 243 expert-labelled matches, where every method is reported.
+- **How sure the evidence is:** the same rule would call 5.3% of expert-labelled matches "different" (1.0% across scripts), so a few constructed pairs may really be the same company.
 - **Left out:** the OpenSanctions tool `nomenklatura` as a baseline. It cannot be imported on Windows without `pyicu`, and a patched copy would not be a fair baseline. It could be run on Linux later.
 
 ## Open decisions

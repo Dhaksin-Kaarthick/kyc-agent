@@ -82,14 +82,17 @@ def compare_methods(
     weights: FloatArray,
     reference: str,
     limits: Sequence[float],
+    extra_pairs: Sequence[tuple[str, str]] = (),
 ) -> Comparison:
     """Score every method. ``scores`` holds validation scores and scores on the chosen split.
 
+    Every method is compared with ``reference``; ``extra_pairs`` adds (method, other) comparisons.
     Recall gaps at a limit are read at equal false-positive rates on the scored split, with
     thresholds refitted in every resample; they compare rankings and are not operating points.
     """
-    if reference not in scores:
-        raise ValueError(f"the reference {reference} was not scored")
+    for name in (reference, *(name for pair in extra_pairs for name in pair)):
+        if name not in scores:
+            raise ValueError(f"the reference {name} was not scored")
     methods = []
     for name, (validation, scored) in scores.items():
         threshold = best_f1_threshold(validation_labels, validation)
@@ -109,13 +112,11 @@ def compare_methods(
                 ece=expected_calibration_error(labels, scored) if is_probability else None,
             )
         )
-    [base] = [m for m in methods if m.matcher == reference]
-    base_scores = scores[reference][1]
+    found = {m.matcher: m for m in methods}
     gaps = []
-    for method in methods:
-        if method is base:
-            continue
-        own = scores[method.matcher][1]
+    for name, other in [*((n, reference) for n in scores if n != reference), *extra_pairs]:
+        method, base = found[name], found[other]
+        own, base_scores = scores[name][1], scores[other][1]
         recalls = []
         for limit in limits:
             cuts = [threshold_at_fpr(labels, s, limit) for s in (own, base_scores)]
@@ -127,8 +128,8 @@ def compare_methods(
             recalls.append((limit, gap, ci))
         gaps.append(
             Gap(
-                matcher=method.matcher,
-                reference=reference,
+                matcher=name,
+                reference=other,
                 f1_difference=method.best.f1 - base.best.f1,
                 f1=paired_f1_difference(
                     labels, base_scores, base.threshold, own, method.threshold, weights

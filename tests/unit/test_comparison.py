@@ -80,6 +80,14 @@ def test_every_method_is_compared_with_the_reference() -> None:
     assert (gap.matcher, gap.reference) == ("better", "plain")
     assert gap.f1.low > 0
     assert [limit for limit, _, _ in gap.recall_at_limits] == list(LIMITS)
+    labels = scored[0]
+    for limit, difference, ci in gap.recall_at_limits:
+        # Accept only what beats the first non-match that must stay out: 5% or 10% of 300 may pass.
+        blocked = [np.sort(s[~labels])[::-1][int(limit * 300)] for s in (better[1], scored[1])]
+        expected = np.mean(better[1][labels] > blocked[0]) - np.mean(scored[1][labels] > blocked[1])
+        assert difference == pytest.approx(expected)
+        assert difference > 0.05
+        assert 0 < ci.low <= difference <= ci.high
     text = render_comparison(result, "Title", probabilities=("better",), rare_limit=0.1)
     assert "| better minus plain |" in text
     assert "with false alarms limited to 10.0%" in text
@@ -88,6 +96,57 @@ def test_every_method_is_compared_with_the_reference() -> None:
     expected = precision_at_prevalence(strict.recall, strict.false_positive_rate, 0.01)
     [row] = [x for x in text.split("At 1% matches")[1].splitlines() if x.startswith("| better")]
     assert row.split(" | ")[2] == f"{expected:.3f}"
+
+
+def test_ece_is_shown_only_for_methods_that_give_probabilities() -> None:
+    validation, scored = _split(1, 0.4), _split(2, 0.4)
+    both = (validation[1], scored[1])
+    result = compare_methods(
+        {"similarity": both, "model": both},
+        validation[0],
+        scored[0],
+        np.ones((2, 600)),
+        "model",
+        LIMITS,
+    )
+    first = render_comparison(result, "T", probabilities=("model",), rare_limit=0.1).split("\n\n")[
+        2
+    ]
+    cells = {row.split(" | ")[0]: row.split("|")[-2].strip() for row in first.splitlines()[2:]}
+    assert cells["| similarity"] == ""
+    assert float(cells["| model"]) == pytest.approx(result.methods[1].ece, abs=5e-4)
+
+
+def test_extra_pairs_are_compared_with_each_other() -> None:
+    validation, scored = _split(1, 0.3), _split(2, 0.3)
+    better = (np.clip(validation[1] + 0.2 * validation[0], 0, 1), scored[1] + 0.2 * scored[0])
+    plain = (validation[1], scored[1])
+    result = compare_methods(
+        {"plain": plain, "better": better, "same": plain},
+        validation[0],
+        scored[0],
+        np.random.default_rng(0).multinomial(600, np.full(600, 1 / 600), size=50) * 1.0,
+        "better",
+        LIMITS,
+        extra_pairs=[("same", "plain")],
+    )
+    assert [(g.matcher, g.reference) for g in result.gaps] == [
+        ("plain", "better"),
+        ("same", "better"),
+        ("same", "plain"),
+    ]
+    assert result.gaps[-1].f1_difference == 0
+    assert (result.gaps[-1].f1.low, result.gaps[-1].f1.high) == (0, 0)
+    assert result.gaps[0].f1_difference < 0
+
+
+@pytest.mark.parametrize("extra", [("a", "missing"), ("missing", "a")])
+def test_unknown_extra_pair_is_refused(extra: tuple[str, str]) -> None:
+    labels, values = _split(1, 0.3)
+    with pytest.raises(ValueError, match="missing was not scored"):
+        compare_methods(
+            {"a": (values, values)}, labels, labels, np.ones((1, 600)), "a", LIMITS, [extra]
+        )
 
 
 def test_unknown_reference_is_refused() -> None:
