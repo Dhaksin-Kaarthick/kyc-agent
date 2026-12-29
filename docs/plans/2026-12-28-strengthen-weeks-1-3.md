@@ -55,7 +55,7 @@ This was a search of about ten queries, not a systematic review. Task 7 does mor
 6. **Missing measures.** Calibration, expected precision at 10%, 1% and 0.1% matches, time per pair, and an error analysis of 100 mistakes sorted by cause.
 7. **Research notes.** `docs/paper/related_work.md` with search terms, dates and what each paper does and does not cover. ADRs for the main decisions, and `docs/architecture.md`.
 8. **Repair the Week 3 check.** Shuffle after copy removal, require exact copies to give zero change, use 10 orders, and rerun on the same cases. Report it as a corrected measurement, not a new verdict. Try 10 hidden instructions on both real models.
-9. **Open `final_v1` once,** write up the results, and get one independent review.
+9. **Write up the results,** and get one independent review. *Changed on 2026-12-29 by the owner's decision:* `final_v1` is not opened in this plan. It waits until the language-model stage is built, because it can be used only once. Results stay preliminary until then.
 
 Tests come first in every task, and `docs/RESULTS_LOG.md` gets a before/after section for each result.
 

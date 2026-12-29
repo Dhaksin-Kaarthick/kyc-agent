@@ -40,15 +40,13 @@ go-no-go:
 	uv run python eval/scripts/remeasure_news.py
 	uv run python eval/scripts/check_injection.py
 
-# Stronger baselines, the combined matcher and the fresh test set. The final split only repeats its first run.
+# Stronger baselines and the combined matcher, on validation. final_v1 stays closed for now (D-032).
 strengthen:
 	uv run python eval/scripts/build_final.py
 	uv run --group ml python eval/scripts/train_embedding.py --variant core
 	uv run --group ml python eval/scripts/build_cross_negatives.py
 	uv run --group ml python eval/scripts/compare_matchers.py
 	uv run python eval/scripts/analyse_errors.py
-	uv run --group ml python eval/scripts/compare_matchers.py --split final
-	uv run python eval/scripts/analyse_errors.py --split final
 	uv run --group ml python eval/scripts/compare_cross_script.py
 
 reproduce-ml:

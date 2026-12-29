@@ -301,6 +301,7 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 - **Why:** The `pairs_v2` test split has been used in three weeks. Each look makes its results a little less trustworthy.
 - **Rejected:** Reusing the old test split for the final claim. Drawing new pairs from the train or validation partitions (methods have seen those companies).
 - **Limit:** It uses every remaining labelled non-match in the test partition, so there is no second fresh test from this dataset.
+- **Kept closed, decided by the project owner on 2026-12-29:** it stays unopened until the language-model stage exists, so that every method meets it together. Until then, results on validation are preliminary and must be labelled so.
 
 ### D-033 Legal-form words
 - **Choice:** Remove words such as "Ltd", "ООО" and "有限公司" before comparing names. The list is `src/kyc/matching/legal_words.txt`, built from frequent words in the train split and common legal forms.

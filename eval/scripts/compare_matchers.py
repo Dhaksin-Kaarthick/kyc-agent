@@ -152,8 +152,9 @@ def main() -> None:
     unknown = np.array([not (f["number_agrees"] or f["number_conflicts"]) for f in found])
     text += (
         f"\nPairs where a registration number is missing on at least one side "
-        f"({unknown.sum()} of {len(unknown)}, {labels[split][unknown].mean():.0%} matches), with the "
-        "same thresholds:\n\n| Matcher | Precision | Recall | F1 | FPR |\n|---|---|---|---|---|\n"
+        f"({unknown.sum()} of {len(unknown)}, {labels[split][unknown].mean():.0%} matches), with "
+        "the same thresholds:\n\n"
+        "| Matcher | Precision | Recall | F1 | FPR |\n|---|---|---|---|---|\n"
     )
     own = {name: values[1] for name, values in scores.items()}
     for name, m in subgroup(result, own, labels[split], unknown):
