@@ -1,5 +1,7 @@
 # Stronger matching methods (strengthening plan, 2026-12-28). Combinations are fitted on the calibration
 # split, because the embedding model was trained on the train split. Everything is chosen on validation.
+# The fresh test set can be opened only once. Set this to true when the language-model stage is included (D-032).
+final_ready: false
 seed: 20261229
 n_resamples: 1000
 fpr_limits: [0.01, 0.02, 0.035]

@@ -60,6 +60,8 @@ def load_pairs(name: str, dataset: dict[str, Any]) -> list[LabelledPair]:
 
 def open_seal(config: dict[str, Any], commit: str) -> None:
     """Allow the fresh test set to be scored once; later only with the very same settings."""
+    if not config["final_ready"]:
+        raise SystemExit("final_v1 stays closed until every method is ready (D-032)")
     seal = ROOT / "eval/splits/final_v1.opened.json"
     digest = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
     if seal.exists():
