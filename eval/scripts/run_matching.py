@@ -31,26 +31,35 @@ def _yaml(name: str) -> dict[str, Any]:
     return dict(yaml.safe_load((ROOT / "eval/configs" / name).read_text(encoding="utf-8")))
 
 
+_FUZZY = {
+    "fuzzy_raw": FuzzyMatcher(transliterate=False),
+    "fuzzy_translit": FuzzyMatcher(transliterate=True),
+    "fuzzy_core": FuzzyMatcher(transliterate=True, strip_legal=True),
+    "fuzzy_core_set": FuzzyMatcher(transliterate=True, scorer="token_set", strip_legal=True),
+    "fuzzy_core_wratio": FuzzyMatcher(transliterate=True, scorer="wratio", strip_legal=True),
+}
+
+
 def build_matcher(name: str) -> Matcher:
     """Build one matcher by its name in the config."""
     if name.startswith("fuzzy_"):
-        return FuzzyMatcher(transliterate={"fuzzy_raw": False, "fuzzy_translit": True}[name])
+        return _FUZZY[name]
     config = _yaml("embedding.yaml")
+    core = name.startswith("embedding_core_seed")
+    if core:
+        config["training"] |= _yaml("embedding_core.yaml")["training"]
     os.environ.setdefault("HF_HOME", str(ROOT / config["model_cache"]))
     [base] = [c for c in config["candidates"] if c["name"] == config["chosen"]]
     model, revision, weights = base["model"], base["revision"], None
-    if name.startswith("embedding_tuned_seed"):
-        path = (
-            ROOT
-            / config["training"]["output_dir"]
-            / name.removeprefix("embedding_tuned_").replace("seed", "seed_")
-        )
+    if core or name.startswith("embedding_tuned_seed"):
+        folder = f"seed_{name.rpartition('_seed')[2]}"
+        path = ROOT / config["training"]["output_dir"] / folder
         weights = read_summary(path, training_settings(config)).weights_sha256
         model, revision = str(path), None
     elif name != "embedding_ready":
         raise SystemExit(f"unknown matcher: {name}")
     encoder = load_encoder(model, revision, base["prefix"], config["encode_batch_size"])
-    return EmbeddingMatcher(name, encoder, weights)
+    return EmbeddingMatcher(name, encoder, weights, core=core)
 
 
 def build_matchers(names: Sequence[str]) -> Iterator[Matcher]:

@@ -1,0 +1,97 @@
+import numpy as np
+import pytest
+
+from kyc.evaluation.comparison import (
+    compare_methods,
+    expected_calibration_error,
+    precision_at_prevalence,
+    render_comparison,
+)
+from kyc.evaluation.metrics import compute_metrics
+
+LIMITS = (0.05, 0.1)
+
+
+def _split(seed: int, strength: float, n: int = 600) -> tuple[np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    labels = np.arange(n) % 2 == 0
+    return labels, np.clip(rng.normal(0.35 + strength * labels, 0.15), 0, 1)
+
+
+def test_ece_is_zero_when_probabilities_are_right() -> None:
+    probabilities = np.repeat([0.25, 0.75], 400)
+    labels = np.concatenate([np.arange(400) % 4 == 0, np.arange(400) % 4 != 0])
+    assert expected_calibration_error(labels, probabilities) == pytest.approx(0.0)
+
+
+def test_ece_is_the_average_gap_weighted_by_bin_size() -> None:
+    # 3 of 4 pairs say 0.9 but only 1 in 3 is a match; one pair says 0.1 and is not a match.
+    labels = np.array([True, False, False, False])
+    probabilities = np.array([0.9, 0.9, 0.9, 0.1])
+    expected = 0.75 * (0.9 - 1 / 3) + 0.25 * 0.1
+    assert expected_calibration_error(labels, probabilities) == pytest.approx(expected)
+
+
+def test_a_probability_of_one_is_counted() -> None:
+    assert expected_calibration_error(np.array([True]), np.array([1.0])) == 0.0
+
+
+@pytest.mark.parametrize("bad", [[-0.1], [1.1]])
+def test_ece_refuses_scores_that_are_not_probabilities(bad: list[float]) -> None:
+    with pytest.raises(ValueError, match="probabilities"):
+        expected_calibration_error(np.array([True]), np.array(bad))
+
+
+def test_precision_falls_when_matches_are_rare() -> None:
+    # 1,000 pairs at 1%: 9 of 10 matches found, 0.02 x 990 = 19.8 false alarms.
+    assert precision_at_prevalence(0.9, 0.02, 0.01) == pytest.approx(9 / (9 + 19.8))
+    assert precision_at_prevalence(0.9, 0.0, 0.01) == 1.0
+    assert precision_at_prevalence(0.0, 0.0, 0.01) == 0.0
+
+
+def test_thresholds_come_from_validation_and_not_from_the_scored_split() -> None:
+    validation, scored = _split(1, 0.4), _split(2, 0.4)
+    flipped = (~scored[0], scored[1])
+    weights = np.ones((3, 600))
+    first, second = (
+        compare_methods({"a": (validation[1], s[1])}, validation[0], s[0], weights, "a", LIMITS)
+        for s in (scored, flipped)
+    )
+    assert first.methods[0].threshold == second.methods[0].threshold
+    assert first.methods[0].best != second.methods[0].best
+    at_limit = first.methods[0].at_limits[0]
+    assert at_limit.metrics == compute_metrics(scored[0], scored[1], at_limit.threshold)
+
+
+def test_every_method_is_compared_with_the_reference() -> None:
+    validation, scored = _split(1, 0.3), _split(2, 0.3)
+    better = (np.clip(validation[1] + 0.2 * validation[0], 0, 1), scored[1] + 0.2 * scored[0])
+    weights = np.random.default_rng(0).multinomial(600, np.full(600, 1 / 600), size=200) * 1.0
+    result = compare_methods(
+        {"plain": (validation[1], scored[1]), "better": better},
+        validation[0],
+        scored[0],
+        weights,
+        "plain",
+        LIMITS,
+    )
+    [gap] = result.gaps
+    assert (gap.matcher, gap.reference) == ("better", "plain")
+    assert gap.f1.low > 0
+    assert [limit for limit, _, _ in gap.recall_at_limits] == list(LIMITS)
+    text = render_comparison(result, "Title", probabilities=("better",))
+    assert "| better minus plain |" in text
+    assert "At 1% matches" in text
+
+
+def test_unknown_reference_is_refused() -> None:
+    validation = _split(1, 0.3)
+    with pytest.raises(ValueError, match="reference"):
+        compare_methods(
+            {"a": (validation[1], validation[1])},
+            validation[0],
+            validation[0],
+            np.ones((1, 600)),
+            "b",
+            LIMITS,
+        )

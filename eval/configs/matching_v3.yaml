@@ -1,0 +1,24 @@
+# Stronger matching methods (strengthening plan, 2026-12-28). Combinations are fitted on the calibration
+# split, because the embedding model was trained on the train split. Everything is chosen on validation.
+seed: 20261229
+n_resamples: 1000
+fpr_limits: [0.01, 0.02, 0.035]
+l2: 1.0
+runs_dir: eval/results/runs/matching_v3
+table_dir: eval/results/tables
+name_scores: [fuzzy_core, fuzzy_core_set, fuzzy_core_wratio, fuzzy_translit]
+single: [fuzzy_translit, fuzzy_core, fuzzy_core_wratio, embedding_tuned_seed1, embedding_tuned_seed2,
+  embedding_tuned_seed3, embedding_core_seed1, embedding_core_seed2, embedding_core_seed3]
+combined:  # name: [extra matcher or null, signals]
+  rules_names: [null, []]
+  rules_number: [null, [number_agrees, number_conflicts]]
+  rules_country: [null, [country_agrees, country_conflicts]]
+  rules_all: [null, [number_agrees, number_conflicts, country_agrees, country_conflicts]]
+  ai_names_seed1: [embedding_core_seed1, []]
+  ai_names_seed2: [embedding_core_seed2, []]
+  ai_names_seed3: [embedding_core_seed3, []]
+  ai_all_seed1: [embedding_core_seed1, [number_agrees, number_conflicts, country_agrees, country_conflicts]]
+  ai_all_seed2: [embedding_core_seed2, [number_agrees, number_conflicts, country_agrees, country_conflicts]]
+  ai_all_seed3: [embedding_core_seed3, [number_agrees, number_conflicts, country_agrees, country_conflicts]]
+# The best method without AI on validation. A gain from AI counts only against this one.
+reference: rules_all
