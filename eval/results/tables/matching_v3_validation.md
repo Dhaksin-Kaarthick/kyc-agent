@@ -46,6 +46,9 @@ Differences, paired. Recall is read at the same false-positive rate on this spli
 | ai_all_seed1 minus rules_all | +0.0021 (-0.0007 to +0.0047) | +0.001 (-0.004 to +0.340) | +0.005 (-0.001 to +0.086) | +0.004 (+0.001 to +0.010) |
 | ai_all_seed2 minus rules_all | +0.0024 (-0.0002 to +0.0050) | +0.003 (-0.004 to +0.351) | +0.005 (-0.001 to +0.083) | +0.004 (+0.001 to +0.011) |
 | ai_all_seed3 minus rules_all | +0.0017 (-0.0010 to +0.0042) | +0.005 (-0.004 to +0.027) | +0.003 (-0.001 to +0.080) | +0.004 (+0.001 to +0.011) |
+| embedding_core_seed1 minus fuzzy_core | +0.0015 (-0.0076 to +0.0100) | +0.000 (+0.000 to +0.906) | +0.000 (-0.022 to +0.938) | +0.003 (-0.013 to +0.022) |
+| embedding_core_seed2 minus fuzzy_core | +0.0013 (-0.0079 to +0.0094) | +0.000 (+0.000 to +0.902) | -0.005 (-0.023 to +0.940) | +0.001 (-0.013 to +0.025) |
+| embedding_core_seed3 minus fuzzy_core | +0.0033 (-0.0051 to +0.0116) | +0.000 (+0.000 to +0.889) | +0.004 (-0.022 to +0.939) | +0.005 (-0.009 to +0.024) |
 
 Expected precision when matches are rare, with false alarms limited to 2.0%:
 
@@ -71,26 +74,26 @@ Expected precision when matches are rare, with false alarms limited to 2.0%:
 | ai_all_seed2 | 0.845 | 0.331 | 0.047 |
 | ai_all_seed3 | 0.844 | 0.330 | 0.047 |
 
-Pairs where a registration number is missing on at least one side (1685 of 3000, 57% matches), with the same thresholds:
+F1 on parts of the split, with the same thresholds and the false-positive rate in brackets:
 
-| Matcher | Precision | Recall | F1 | FPR |
-|---|---|---|---|---|
-| fuzzy_translit | 0.978 | 0.917 | 0.946 | 0.028 |
-| fuzzy_core | 0.971 | 0.967 | 0.969 | 0.039 |
-| fuzzy_core_wratio | 0.973 | 0.974 | 0.974 | 0.036 |
-| embedding_tuned_seed1 | 0.951 | 0.974 | 0.963 | 0.066 |
-| embedding_tuned_seed2 | 0.941 | 0.983 | 0.962 | 0.082 |
-| embedding_tuned_seed3 | 0.952 | 0.984 | 0.968 | 0.066 |
-| embedding_core_seed1 | 0.969 | 0.977 | 0.973 | 0.042 |
-| embedding_core_seed2 | 0.969 | 0.982 | 0.976 | 0.042 |
-| embedding_core_seed3 | 0.969 | 0.985 | 0.977 | 0.042 |
-| rules_names | 0.972 | 0.967 | 0.969 | 0.037 |
-| rules_number | 0.968 | 0.978 | 0.973 | 0.043 |
-| rules_country | 0.976 | 0.967 | 0.971 | 0.032 |
-| rules_all | 0.975 | 0.975 | 0.975 | 0.033 |
-| ai_names_seed1 | 0.971 | 0.979 | 0.975 | 0.039 |
-| ai_names_seed2 | 0.972 | 0.979 | 0.976 | 0.037 |
-| ai_names_seed3 | 0.971 | 0.978 | 0.975 | 0.039 |
-| ai_all_seed1 | 0.974 | 0.980 | 0.977 | 0.035 |
-| ai_all_seed2 | 0.975 | 0.980 | 0.978 | 0.033 |
-| ai_all_seed3 | 0.975 | 0.978 | 0.977 | 0.033 |
+| Matcher | a number is missing (1685 pairs) | numbers on both sides (1315 pairs) | nothing shared with train (2794 pairs) |
+|---|---|---|---|
+| fuzzy_translit | 0.946 (0.028) | 0.920 (0.041) | 0.939 (0.033) |
+| fuzzy_core | 0.969 (0.039) | 0.962 (0.024) | 0.968 (0.029) |
+| fuzzy_core_wratio | 0.974 (0.036) | 0.960 (0.028) | 0.970 (0.029) |
+| embedding_tuned_seed1 | 0.963 (0.066) | 0.935 (0.045) | 0.956 (0.049) |
+| embedding_tuned_seed2 | 0.962 (0.082) | 0.935 (0.053) | 0.957 (0.056) |
+| embedding_tuned_seed3 | 0.968 (0.066) | 0.936 (0.051) | 0.960 (0.053) |
+| embedding_core_seed1 | 0.973 (0.042) | 0.958 (0.030) | 0.970 (0.031) |
+| embedding_core_seed2 | 0.976 (0.042) | 0.953 (0.036) | 0.969 (0.036) |
+| embedding_core_seed3 | 0.977 (0.042) | 0.956 (0.036) | 0.971 (0.036) |
+| rules_names | 0.969 (0.037) | 0.964 (0.015) | 0.969 (0.023) |
+| rules_number | 0.973 (0.043) | 0.982 (0.009) | 0.978 (0.023) |
+| rules_country | 0.971 (0.032) | 0.966 (0.013) | 0.971 (0.018) |
+| rules_all | 0.975 (0.033) | 0.981 (0.006) | 0.978 (0.017) |
+| ai_names_seed1 | 0.975 (0.039) | 0.962 (0.023) | 0.971 (0.029) |
+| ai_names_seed2 | 0.976 (0.037) | 0.963 (0.019) | 0.972 (0.026) |
+| ai_names_seed3 | 0.975 (0.039) | 0.964 (0.021) | 0.972 (0.027) |
+| ai_all_seed1 | 0.977 (0.035) | 0.983 (0.006) | 0.980 (0.018) |
+| ai_all_seed2 | 0.978 (0.033) | 0.983 (0.006) | 0.981 (0.017) |
+| ai_all_seed3 | 0.977 (0.033) | 0.983 (0.006) | 0.980 (0.017) |
