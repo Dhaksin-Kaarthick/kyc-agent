@@ -75,7 +75,7 @@ Results: see [matching_embeddings.md](../eval/results/tables/matching_embeddings
   it for two of three seeds at 6%. The F1 gain must be reported together with this.
 - **The two make different mistakes.** Depending on the seed, 108 to 145 test pairs are right only with
   fuzzy matching and 197 to 204 only with the fine-tuned model. This is the case for combining them
-  (D-004), which is not tested yet.
+  (D-004); see the next section.
 - Fine-tuned scoring took about 5 ms per pair on the laptop GPU, against about 0.3 ms for fuzzy on the
   CPU.
 
@@ -86,6 +86,35 @@ the same laptop, and the figures above come from the second run. For any one see
 between the runs was 0.001 in test F1, 0.003 in recall, 0.002 in false-positive rate and 0.012 in
 cross-script recall (3 of 243 pairs). The mean test F1 stayed at 0.949. Both runs used the same test
 split, and no setting was changed between them. The first run's table is in commit `71249e7`.
+
+## Stronger matchers (preliminary, validation only)
+
+The test split of `pairs_v2` was used in Weeks 1 to 3, so new methods are not scored on it. They are
+compared on validation, where thresholds and methods were also chosen, so the values are somewhat too
+good. The fresh set `final_v1` (3,344 pairs, `eval/splits/final_v1.csv`) will be opened once, after the
+language-model stage exists; `compare_matchers.py` refuses to open it before then (D-032).
+
+- **Legal words removed** (D-033): "Ltd", "GmbH", "ООО" and similar words are dropped before matching.
+  The embedding model was trained again on names without them, with the same settings and three seeds.
+- **Combined matcher** (D-034): a logistic model over four name scores, registration number and country,
+  fitted on the calibration split. `rules_*` use no AI; `ai_*` add the embedding score.
+- **Rule fixed beforehand:** a gain from AI counts only if its paired interval against the best method
+  without AI (`rules_all`) excludes zero.
+
+Results: [matching_v3_validation.md](../eval/results/tables/matching_v3_validation.md), with calibration
+error (ECE), recall at fixed false-positive rates, expected precision when matches are rare, and results
+for pairs without a registration number. Mistakes by cause:
+[matching_errors_validation.md](../eval/results/tables/matching_errors_validation.md).
+
+The F1 gain from AI is +0.0017 to +0.0024 and no interval excludes zero. Recall at a 3.5% false-positive
+rate is 0.4 points higher, and those intervals do exclude zero for all three seeds. By the rule above, the
+second is a small real gain on validation and the first is not shown.
+
+**Names in different scripts:** false alarms are measured on constructed non-matches (D-035), because the
+dataset has only 11 labelled ones. Only methods that see names alone are compared:
+[matching_cross_script.md](../eval/results/tables/matching_cross_script.md).
+
+Reproduce with `make strengthen` (NVIDIA GPU with 6 GB).
 
 ## Go/no-go check on news volume
 

@@ -19,3 +19,21 @@
 | ai_names_seed3 | 0.650 | 0.000 | 0.000 | 0.305 | 0.000 | 0.000 |
 
 The first three columns use the threshold with the best F1 on validation. The last three allow 2% false alarms on validation.
+
+Matches found compared with `fuzzy_core_wratio`, the names-only method without AI that has the best F1 on validation. Intervals resample companies and treat thresholds as fixed.
+
+| Matcher | Matches found (95% CI) | Difference | Difference, 2% limit |
+|---|---|---|---|
+| fuzzy_translit | 0.259 (0.205-0.309) | -0.461 (-0.529 to -0.396) | -0.490 (-0.566 to -0.417) |
+| fuzzy_core | 0.691 (0.635-0.748) | -0.029 (-0.054 to -0.008) | -0.082 (-0.116 to -0.050) |
+| fuzzy_core_wratio | 0.720 (0.661-0.776) |  |  |
+| embedding_tuned_seed1 | 0.745 (0.693-0.791) | +0.025 (-0.045 to +0.090) | -0.646 (-0.704 to -0.587) |
+| embedding_tuned_seed2 | 0.765 (0.711-0.815) | +0.045 (-0.021 to +0.107) | -0.646 (-0.704 to -0.587) |
+| embedding_tuned_seed3 | 0.831 (0.783-0.872) | +0.111 (+0.053 to +0.165) | -0.613 (-0.672 to -0.550) |
+| embedding_core_seed1 | 0.453 (0.393-0.512) | -0.267 (-0.344 to -0.192) | -0.638 (-0.697 to -0.576) |
+| embedding_core_seed2 | 0.506 (0.440-0.571) | -0.214 (-0.292 to -0.143) | -0.638 (-0.695 to -0.576) |
+| embedding_core_seed3 | 0.564 (0.500-0.626) | -0.156 (-0.233 to -0.082) | -0.609 (-0.672 to -0.545) |
+| rules_names | 0.605 (0.543-0.665) | -0.115 (-0.157 to -0.074) | -0.436 (-0.500 to -0.374) |
+| ai_names_seed1 | 0.650 (0.590-0.710) | -0.070 (-0.102 to -0.041) | -0.350 (-0.416 to -0.287) |
+| ai_names_seed2 | 0.654 (0.593-0.712) | -0.066 (-0.095 to -0.037) | -0.337 (-0.401 to -0.276) |
+| ai_names_seed3 | 0.650 (0.586-0.708) | -0.070 (-0.102 to -0.037) | -0.342 (-0.405 to -0.279) |
