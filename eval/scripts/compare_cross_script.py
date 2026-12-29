@@ -47,7 +47,7 @@ def main() -> None:
         "",
         f"{counts['matches']} expert-labelled matches. The non-matches are **constructed**: "
         f"{counts['spelling']} look-alikes chosen by spelling and {counts['model']} chosen by an "
-        "untrained embedding model. They are harder than typical pairs, so the false-alarm rates are "
+        "untrained embedding model. They are harder than typical pairs, so false-alarm rates are "
         "not those of real use. Methods that see country or number are left out, because the "
         "pairs were built with that evidence.",
         "",
