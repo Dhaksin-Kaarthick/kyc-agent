@@ -5,7 +5,8 @@ are reported on their own and never mixed with expert labels.
 """
 
 import hashlib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from itertools import product
 from typing import NamedTuple
 
 import numpy as np
@@ -40,6 +41,17 @@ def surely_different(left: CompanyRecord, right: CompanyRecord) -> bool:
     return not {len(number) for number in a}.isdisjoint(len(number) for number in b)
 
 
+def _pair_id(query: Candidate, other: Candidate) -> str:
+    key = f"constructed:{query.record_id}:{other.record_id}"
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def _pair(query: Candidate, other: Candidate) -> LabelledPair:
+    return LabelledPair(
+        pair_id=_pair_id(query, other), left=query.record, right=other.record, is_match=False
+    )
+
+
 def pick_negatives(
     queries: Sequence[Candidate], pool: Sequence[Candidate], similarity: NDArray[np.float64]
 ) -> list[LabelledPair]:
@@ -53,14 +65,26 @@ def pick_negatives(
                 continue
             if surely_different(query.record, other.record):
                 used.add(int(index))
-                key = f"constructed:{query.record_id}:{other.record_id}"
-                pairs.append(
-                    LabelledPair(
-                        pair_id=hashlib.sha256(key.encode()).hexdigest(),
-                        left=query.record,
-                        right=other.record,
-                        is_match=False,
-                    )
-                )
+                pairs.append(_pair(query, other))
                 break
     return pairs
+
+
+def record_key(record: CompanyRecord) -> str:
+    """Fingerprint of one exact version of a record; a source id can have several."""
+    return hashlib.sha256(record.model_dump_json().encode()).hexdigest()
+
+
+def restore_negatives(
+    queries: Sequence[Candidate], pool: Sequence[Candidate], frozen: Mapping[str, str]
+) -> list[LabelledPair]:
+    """The pairs in ``frozen`` (pair id to key of the right record), however names are cleaned."""
+    keys = [record_key(other.record) for other in pool]
+    found = {}
+    for query, (other, key) in product(queries, zip(pool, keys, strict=True)):
+        pair_id = _pair_id(query, other)
+        if frozen.get(pair_id) == key:
+            found[pair_id] = _pair(query, other)
+    if missing := len(frozen) - len(found):
+        raise ValueError(f"{missing} frozen pair(s) cannot be rebuilt from this data")
+    return [found[pair_id] for pair_id in frozen]

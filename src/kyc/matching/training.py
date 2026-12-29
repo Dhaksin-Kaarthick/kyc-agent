@@ -13,7 +13,7 @@ from rapidfuzz import fuzz
 
 from kyc.common.models import LabelledPair
 from kyc.matching.embedding import disable_hub_code, usable_names
-from kyc.matching.normalise import normalise_name
+from kyc.matching.normalise import cleaning_version, normalise_name
 
 
 class TrainingExample(NamedTuple):
@@ -71,9 +71,11 @@ class TrainingConfig(BaseModel):
 
 
 def training_settings(config: Mapping[str, Any]) -> dict[str, JsonValue]:
-    """Everything in embedding.yaml that shapes a trained model, apart from its seed."""
+    """Everything that shapes a trained model, including how names are cleaned, except its seed."""
     [base] = [c for c in config["candidates"] if c["name"] == config["chosen"]]
     options = {k: v for k, v in config["training"].items() if k not in {"seeds", "output_dir"}}
+    if options.get("core_names"):
+        options["cleaning"] = cleaning_version()
     return {k: base[k] for k in ("model", "revision", "prefix")} | options
 
 

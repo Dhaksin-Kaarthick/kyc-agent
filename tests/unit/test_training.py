@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -75,10 +76,10 @@ SETTINGS = {
 }
 
 
-def _save_model(folder: Path) -> None:
+def _save_model(folder: Path, config: dict[str, Any] = SETTINGS) -> None:
     (folder / "model.safetensors").write_bytes(b"weights")
     summary = TrainingSummary.describe(
-        folder, seed=1, examples=9, f1=[0.8, 0.9], settings=training_settings(SETTINGS), commit="c"
+        folder, seed=1, examples=9, f1=[0.8, 0.9], settings=training_settings(config), commit="c"
     )
     (folder / "summary.json").write_text(summary.model_dump_json(), encoding="utf-8")
 
@@ -99,6 +100,21 @@ def test_a_model_trained_with_other_settings_is_refused(tmp_path: Path) -> None:
     ):
         with pytest.raises(ValueError, match="train_embedding"):
             read_summary(tmp_path, training_settings(changed))
+
+
+def test_a_model_trained_on_other_cleaned_names_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    core = {**SETTINGS, "training": {**SETTINGS["training"], "core_names": True}}
+    folders = {name: tmp_path / name for name in ("plain", "core")}
+    for folder, settings in ((folders["plain"], SETTINGS), (folders["core"], core)):
+        folder.mkdir()
+        _save_model(folder, settings)
+        read_summary(folder, training_settings(settings))
+    monkeypatch.setattr("kyc.matching.training.cleaning_version", lambda: "newer")
+    read_summary(folders["plain"], training_settings(SETTINGS))
+    with pytest.raises(ValueError, match="other settings"):
+        read_summary(folders["core"], training_settings(core))
 
 
 def test_replaced_weights_and_old_summaries_are_refused(tmp_path: Path) -> None:

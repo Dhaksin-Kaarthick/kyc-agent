@@ -10,10 +10,10 @@ from kyc.evaluation.final_set import select_final
 from kyc.evaluation.splits import (
     build_clusters,
     cluster_row,
-    freeze_files,
     freeze_rows,
     read_clusters,
     read_manifest,
+    write_frozen,
 )
 from kyc.ingestion.opensanctions_pairs import download_snapshot, iter_company_pairs
 
@@ -41,11 +41,8 @@ def main() -> None:
         ROOT / config["final_csv"],
         ROOT / config["final_lock"],
     )
-    out = ROOT / config["final_path"]
-    out.write_text(
-        "".join(raw.pair.model_dump_json() + "\n" for raw in chosen), encoding="utf-8", newline="\n"
-    )
-    freeze_files(ROOT / config["final_lock"], {"final": out})
+    text = "".join(raw.pair.model_dump_json() + "\n" for raw in chosen)
+    write_frozen(ROOT / config["final_lock"], "final", ROOT / config["final_path"], text)
     matches = sum(raw.pair.is_match for raw in chosen)
     print(f"fresh test set {state}: {len(chosen)} pairs, {matches} matches")
 

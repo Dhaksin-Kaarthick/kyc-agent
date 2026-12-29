@@ -16,6 +16,7 @@ from kyc.evaluation.splits import (
     select_rows,
     select_with_drops,
     verify_manifest,
+    write_frozen,
     write_manifest,
 )
 from kyc.ingestion.opensanctions_pairs import RawPair
@@ -164,3 +165,14 @@ def test_frozen_rows_are_written_once_then_verified(tmp_path: Path) -> None:
     assert read_clusters(csv_path) == {"p1": ("a", "b"), "p2": ("c", "c")}
     with pytest.raises(ValueError, match="frozen"):
         freeze_rows(rows[:1], csv_path, lock_path)
+
+
+def test_a_frozen_file_is_checked_before_it_is_replaced(tmp_path: Path) -> None:
+    lock, data = tmp_path / "a.lock.json", tmp_path / "a.jsonl"
+    lock.write_text("{}", encoding="utf-8")
+    write_frozen(lock, "pairs", data, "one\n")
+    write_frozen(lock, "pairs", data, "one\n")
+    with pytest.raises(ValueError, match="differs from the frozen"):
+        write_frozen(lock, "pairs", data, "two\n")
+    assert data.read_bytes() == b"one\n"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["a.jsonl", "a.lock.json"]

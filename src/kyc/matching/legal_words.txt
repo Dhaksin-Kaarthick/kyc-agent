@@ -1,28 +1,59 @@
-# Words that name a company's legal form, not the company. Lower case, one language per line.
-# Chosen from the most frequent words in the train split and common legal forms; never from test data.
+# Legal forms: the legal type of an organisation, not its name. Lower case, one group per line.
+# Chosen from the train split and common legal forms; never from validation or test data (D-033).
+# Trade words such as "trading", "holding" or "ticaret" are part of a name and do not belong here.
 # Latin spellings of Cyrillic words are listed because many records are already romanised.
-en: company co limited ltd llc llp lp plc inc incorporated corp corporation jsc ojsc cjsc pjsc liability joint stock public private open closed partnership pte pvt pty
-ru: общество с ограниченной ответственностью акционерное открытое закрытое публичное непубличное компания ооо оао зао пао ао нао тоо
-ru-latin: obshchestvo obschestvo s ogranichennoi ogranichennoy otvetstvennostiu otvetstvennostyu otvetstvennostju aktsionernoe aktsionernoye otkrytoe otkrytoye zakrytoe zakrytoye publichnoe publichnoye kompaniya kompania ooo oao zao pao ao nao too
-uk: товариство з обмеженою відповідальністю акціонерне публічне приватне відкрите закрите компанія тов пат прат ват зат ат
-uk-latin: tovarystvo z obmezhenoiu obmezhenoyu vidpovidalnistiu vidpovidalnistyu aktsionerne publichne pryvatne vidkryte zakryte kompaniia tov pat prat vat zat at
-be: таварыства абмежаванай адказнасцю акцыянернае адкрытае закрытае
+# Words of four letters or more match with or without accents. Punctuation and spaces inside a form
+# do not matter: "sa" also matches "S.A." and "S. A.".
+#
+# Groups with special rules:
+#   between: connecting words, removed only between two legal words ("sociedad DE responsabilidad")
+#   later:   forms that can also be a name, kept at the start of a name ("SAL Ship Management")
+#   forms:   forms of several words, separated by semicolons; any line starting with "forms"
+#   glued:   forms that scripts without spaces attach to the name
+en: company co limited ltd llc llp lp plc pllc inc incorporated corp corporation jsc ojsc cjsc pjsc liability joint stock public private open closed partnership pte pvt pty pcl
+forms en: non public; and company; and co; by shares; society with limited liability; federal state unitary enterprise; state unitary enterprise; unitary enterprise; federal treasury enterprise; federal state budgetary institution; state budgetary institution; federal state autonomous institution; federal autonomous institution
+gulf: fz fze fzco fzc dmcc dwc pjs saoc saog wll
+ru: общество ограниченной ответственностью акционерное акционерный акционерная открытое закрытое публичное непубличное компания компани корпорация корпорэйшн лтд лимитед лимитид ко ооо оао зао пао ао нао тоо одо иооо фгуп гуп муп фкп фгбу осоо
+forms ru: с ограниченной; федеральное государственное унитарное предприятие; государственное унитарное предприятие; муниципальное унитарное предприятие; унитарное предприятие; федеральное казенное предприятие; федеральное государственное бюджетное учреждение; государственное бюджетное учреждение; федеральное государственное автономное учреждение; федеральное автономное учреждение; федеральное государственное казенное учреждение; федеральное казенное учреждение
+ru-latin: obshchestvo obschestvo ogranichennoi ogranichennoy ogranichennoj otvetstvennostiu otvetstvennostyu otvetstvennostju aktsionernoe aktsionernoye aktsyonernoe aktsionerny aktsionernyi aktsionerniy aktsionernaya otkrytoe otkrytoye zakrytoe zakrytoye publichnoe publichnoye kompaniya kompania kompani korporatsiya ooo oao zao pao ao nao too odo osoo fgup gup fkp fgbu
+forms ru-latin: s ogranichennoi; s ogranichennoy; s ogranichennoj; federalnoe gosudarstvennoe unitarnoe predpriyatie; federalnoe gosudarstvennoe unitarnoe predpriiatie; federalnoye gosudarstvennoye unitarnoye predpriyatiye; gosudarstvennoe unitarnoe predpriyatie; gosudarstvennoye unitarnoye predpriyatiye; federalnoe kazennoe predpriyatie; federalnoe gosudarstvennoe byudzhetnoe uchrezhdenie
+uk: товариство обмеженою відповідальністю акціонерне акціонерний акціонерна публічне приватне відкрите закрите компанія компані корпорація лімітед тов пат прат ват зат ат тзов
+forms uk: з обмеженою; федеральне державне унітарне підприємство; державне унітарне підприємство; унітарне підприємство; федеральне казенне підприємство; федеральна державна бюджетна установа; державна бюджетна установа; федеральна автономна установа; федеральна казенна установа
+uk-latin: tovarystvo obmezhenoiu obmezhenoyu vidpovidalnistiu vidpovidalnistyu aktsionerne aktsionerna publichne pryvatne vidkryte zakryte kompaniia korporatsiia tov pat prat vat zat at
+forms uk-latin: z obmezhenoiu; z obmezhenoyu; federalne derzhavne unitarne pidpryiemstvo; derzhavne unitarne pidpryiemstvo; unitarne pidpryiemstvo; federalne kazenne pidpryiemstvo
+be: таварыства абмежаванай адказнасцю акцыянернае адкрытае закрытае таа аат уп taa aat
+forms be: з абмежаванай
 bg: дружество ограничена отговорност акционерно оод еоод ад еад ood eood ead
-sr-hr: društvo drustvo ograničenom ogranicenom odgovornošću odgovornoscu doo dd ad
-es: sociedad anónima anonima limitada responsabilidad sa sl srl sau slu sacv sadecv
-pt: sociedade anônima ações acoes ltda
-fr: société societe anonyme actions simplifiée simplifiee responsabilité limitée limitee sarl sas sasu
-it: società societa azioni responsabilità spa srls
-ro: societatea acțiuni acţiuni actiuni
-de: gmbh ag kg ohg mbh gesellschaft aktiengesellschaft beschränkter beschrankter haftung
+forms bg: с ограничена
+sr-hr-sl: društvo drustvo ograničenom ogranicenom odgovornošću odgovornoscu doo dd ad jdoo
+forms sr-hr-sl: s ograničenom; delniška družba; družba z omejeno odgovornostjo
+es: sociedad anónima anonima limitada responsabilidad sa sl srl sau slu sprl scs eirl compañía compania cia cv
+forms es: de capital variable; por acciones simplificada; s de rl; sc de rl; s en c; s en cs; y cia; y compañía
+pt: sociedade anônima ações acoes ltda eireli companhia
+forms pt: e cia; e companhia
+fr: société societe anonyme actions simplifiée simplifiee responsabilité limitée limitee sarl sas sasu bvba snc compagnie
+forms fr: à responsabilité; et cie; et compagnie
+it: società societa azioni responsabilità limitata spa srls
+forms it: a responsabilità
+ro: societatea societate acțiuni acţiuni actiuni limitată
+de: gmbh gesmbh ag kg kgaa ohg mbh gesellschaft aktiengesellschaft beschränkter beschrankter haftung haftungsbeschränkt
+forms de: und co
 nl: bv nv besloten naamloze vennootschap beperkte aansprakelijkheid
 hu: részvénytársaság reszvenytarsasag korlátolt felelősségű társaság kft zrt nyrt rt bt
+forms hu: nyilvánosan működő; zártkörűen működő
 cs-sk: společnost spolecnost spoločnosť spolocnost ručením rucenim omezeným omezenym obmedzeným akciová akciova sro as
+forms cs-sk: spol s ro; spol sro; s ručením
 pl: spółka spolka akcyjna ograniczoną ograniczona odpowiedzialnością odpowiedzialnoscia spzoo zoo
-lt-lv-et: uždaroji uzdaroji akcinė akcine bendrovė bendrove uab ab sabiedrība sabiedriba ierobežotu atbildību sia osaühing osauhing oü ou aktsiaselts
+forms pl: sp zoo; z ograniczoną
+lt-lv-et: uždaroji uzdaroji akcinė akcine bendrovė bendrove uab ab akciju sabiedrība sabiedriba ierobežotu atbildību sia osaühing osauhing oü ou aktsiaselts
 nordic: aps oy oyj asa aktiebolag
 tr: şirketi sirketi anonim şti sti aş
 el: ανώνυμη ανωνυμη εταιρεία εταιρεια αε επε
-fa-ar: شرکت سهامی خاص عام شركة محدودة المحدودة
+asia: sdn sendirian bhd berhad pt tbk tnhh
+forms ro: cu răspundere
+forms fa-ar: ذات مسئولية; ذات مسؤولية; ذات مسئولیة
+fa-ar: شرکت سهامی خاص عام شركة شرکة محدودة المحدودة شذمم شمل شمم ذمم
 ko: 주식회사 유한회사
+between: de di du per par por mit with
+later: sal se ug ev kk psc sac anstalt
 glued: 股份有限公司 有限责任公司 有限責任公司 有限公司 株式会社 有限会社 合同会社 주식회사 유한회사 (주)

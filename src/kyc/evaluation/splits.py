@@ -203,6 +203,17 @@ def freeze_files(lock_path: Path, files: Mapping[str, Path]) -> None:
         raise ValueError("split file content differs from the frozen checksums")
 
 
+def write_frozen(lock_path: Path, name: str, path: Path, text: str) -> None:
+    """Write a file only if it matches its frozen checksum, so a good copy is never overwritten."""
+    draft = path.with_name(path.name + ".new")
+    draft.write_text(text, encoding="utf-8", newline="\n")
+    try:
+        freeze_files(lock_path, {name: draft})
+        draft.replace(path)
+    finally:
+        draft.unlink(missing_ok=True)
+
+
 def freeze_rows(rows: Sequence[ClusterRow], csv_path: Path, lock_path: Path) -> str:
     """Write rows on first build; afterwards require an identical result."""
     content = _csv_bytes(ClusterRow._fields, rows)

@@ -2,7 +2,13 @@ import numpy as np
 import pytest
 
 from kyc.common.models import CompanyRecord
-from kyc.evaluation.cross_negatives import Candidate, pick_negatives, surely_different
+from kyc.evaluation.cross_negatives import (
+    Candidate,
+    pick_negatives,
+    record_key,
+    restore_negatives,
+    surely_different,
+)
 
 
 def _company(
@@ -63,3 +69,21 @@ def test_each_partner_is_used_once() -> None:
     pairs = pick_negatives([QUERY, second], POOL, similarity)
     assert [p.right.names[0] for p in pairs] == ["SMP Bank", "Zebra"]
     assert len({p.pair_id for p in pairs}) == 2
+
+
+def test_frozen_pairs_are_rebuilt_from_their_ids() -> None:
+    second = Candidate("q2", "c5", _company("СМП 2", (), ("ru",)))
+    chosen = pick_negatives([QUERY, second], POOL, np.array([[0, 0, 0.7, 0.1], [0, 0, 0.9, 0.2]]))
+    frozen = {pair.pair_id: record_key(pair.right) for pair in chosen}
+    # The same source id can come with several versions of a record.
+    version = Candidate("best", "c3", _company("SMP Bank Ltd", (), ("de",)))
+    for pool in ([*POOL, version], [version, *POOL]):
+        assert restore_negatives([second, QUERY], pool, frozen) == chosen
+
+
+@pytest.mark.parametrize("frozen", [{"unknown": "x"}, {"pair": "other version"}])
+def test_a_frozen_pair_that_cannot_be_rebuilt_is_refused(frozen: dict[str, str]) -> None:
+    [pair] = pick_negatives([QUERY], POOL, np.array([[0, 0, 0.7, 0.1]]))
+    ids = {pair.pair_id if key == "pair" else key: value for key, value in frozen.items()}
+    with pytest.raises(ValueError, match="1 frozen pair"):
+        restore_negatives([QUERY], POOL, ids)

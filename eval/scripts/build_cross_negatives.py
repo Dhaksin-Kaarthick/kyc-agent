@@ -1,5 +1,6 @@
 """Build (or verify) constructed non-matches between names in different scripts."""
 
+import csv
 import json
 import os
 from collections.abc import Callable
@@ -12,16 +13,21 @@ from rapidfuzz import fuzz, process
 
 from kyc.common.models import CompanyRecord, LabelledPair, Split
 from kyc.evaluation.challenge import only_latin, without_latin
-from kyc.evaluation.cross_negatives import Candidate, pick_negatives
+from kyc.evaluation.cross_negatives import (
+    Candidate,
+    pick_negatives,
+    record_key,
+    restore_negatives,
+)
 from kyc.evaluation.harness import read_pairs
 from kyc.evaluation.splits import (
     ClusterRow,
     assign_split,
     build_clusters,
     cluster_key,
-    freeze_files,
     freeze_rows,
     read_clusters,
+    write_frozen,
 )
 from kyc.ingestion.opensanctions_pairs import iter_company_pairs
 from kyc.matching.embedding import load_encoder, usable_names
@@ -80,10 +86,10 @@ def main() -> None:
         return np.asarray(process.cdist(left, right, scorer=fuzz.WRatio), dtype=np.float64) / 100
 
     [base] = [c for c in models["candidates"] if c["name"] == models["chosen"]]
-    encoder = load_encoder(base["model"], base["revision"], base["prefix"], 256)
     vectors: dict[int, Any] = {}
 
     def by_model(left: list[str], right: list[str]) -> Matrix:
+        encoder = load_encoder(base["model"], base["revision"], base["prefix"], 256)
         if id(right) not in vectors:
             vectors[id(right)] = encoder.encode(right)
         return np.asarray(encoder.encode(left) @ vectors[id(right)].T, dtype=np.float64)
@@ -95,22 +101,31 @@ def main() -> None:
         ("spelling", romanised, by_spelling),
         ("model", natural, by_model),
     ):
-        matrix = best_per_record(
-            similarity,
-            [names_of(q.record) for q in queries],
-            [names_of(c.record) for c in candidates],
-        )
-        chosen: list[LabelledPair] = pick_negatives(queries, candidates, matrix)
+        files = dataset["cross_negatives"][group]
+        versions = ROOT / files["versions"]
+        chosen: list[LabelledPair]
+        if versions.exists():
+            # Already frozen: rebuild the same pairs, because picking uses today's name cleaning.
+            with versions.open(encoding="utf-8", newline="") as file:
+                chosen = restore_negatives(queries, candidates, dict(csv.reader(file)))
+        else:
+            matrix = best_per_record(
+                similarity,
+                [names_of(q.record) for q in queries],
+                [names_of(c.record) for c in candidates],
+            )
+            chosen = pick_negatives(queries, candidates, matrix)
         partner = {c.record: c.cluster for c in candidates}
         own = {q.record: q.cluster for q in queries}
-        files = dataset["cross_negatives"][group]
         rows = [ClusterRow(p.pair_id, own[p.left], partner[p.right]) for p in chosen]
         state = freeze_rows(sorted(rows), ROOT / files["csv"], ROOT / files["lock"])
         ordered = sorted(chosen, key=lambda p: p.pair_id)
         out = ROOT / files["path"]
         text = "".join(pair.model_dump_json() + "\n" for pair in ordered)
-        out.write_text(text, encoding="utf-8", newline="\n")
-        freeze_files(ROOT / files["lock"], {"pairs": out})
+        write_frozen(ROOT / files["lock"], "pairs", out, text)
+        with versions.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.writer(file, lineterminator="\n")
+            writer.writerows([pair.pair_id, record_key(pair.right)] for pair in ordered)
         print(f"{group}: {len(chosen)} constructed non-matches, {state}")
         for pair in ordered[:4]:
             print(

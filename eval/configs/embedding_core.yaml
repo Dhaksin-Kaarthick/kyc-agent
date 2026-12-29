@@ -1,4 +1,5 @@
 # Overrides for embedding.yaml: the same model and settings, trained and scored on core names (no legal form).
+# tuned_core holds the models trained on the first cleaning (until 2026-12-29); they are refused with this one.
 training:
   core_names: true
-  output_dir: data/models/tuned_core
+  output_dir: data/models/tuned_core_v2
