@@ -15,6 +15,10 @@ final_csv: eval/splits/final_v1.csv
 final_lock: eval/splits/final_v1.lock.json
 final_path: data/processed/final_v1.jsonl
 retired_manifest_csv: eval/splits/pairs_v1.csv
+# Constructed cross-script non-matches (D-033): look-alikes chosen by spelling or by an untrained model.
+cross_negatives:
+  spelling: {csv: eval/splits/cross_negatives_spelling_v1.csv, lock: eval/splits/cross_negatives_spelling_v1.lock.json, path: data/processed/cross_negatives_spelling_v1.jsonl}
+  model: {csv: eval/splits/cross_negatives_model_v1.csv, lock: eval/splits/cross_negatives_model_v1.lock.json, path: data/processed/cross_negatives_model_v1.jsonl}
 seed: 20261225
 fractions: {train: 0.50, validation: 0.15, calibration: 0.15, test: 0.20}
 caps: {train: 10000, validation: 3000, calibration: 3000, test: 4000}

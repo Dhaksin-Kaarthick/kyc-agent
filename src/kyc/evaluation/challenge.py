@@ -16,6 +16,16 @@ def _scripts(record: CompanyRecord) -> set[str]:
     return {"latin" if "LATIN" in unicodedata.name(char, "") else "other" for char in letters}
 
 
+def only_latin(record: CompanyRecord) -> bool:
+    """Whether every letter in the names is Latin, and there is at least one."""
+    return _scripts(record) == {"latin"}
+
+
+def without_latin(record: CompanyRecord) -> bool:
+    """Whether the names have letters, none of them Latin."""
+    return _scripts(record) == {"other"}
+
+
 def is_cross_script(pair: LabelledPair) -> bool:
     """One side is written only in Latin letters and the other has none."""
     left, right = _scripts(pair.left), _scripts(pair.right)

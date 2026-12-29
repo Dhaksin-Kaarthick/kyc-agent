@@ -1,5 +1,11 @@
 from kyc.common.models import CompanyRecord, LabelledPair, Split
-from kyc.evaluation.challenge import is_cross_script, overlaps_train, select_cross_script
+from kyc.evaluation.challenge import (
+    is_cross_script,
+    only_latin,
+    overlaps_train,
+    select_cross_script,
+    without_latin,
+)
 from kyc.evaluation.splits import build_clusters
 from kyc.ingestion.opensanctions_pairs import RawPair
 
@@ -65,3 +71,10 @@ def test_cross_script_selection_keeps_unused_test_matches() -> None:
     chosen = select_cross_script(pairs, clusters, 1, all_test, exclude={"used"})
     assert [item.pair.pair_id for item in chosen] == ["keep"]
     assert select_cross_script(pairs, clusters, 1, all_train, exclude=set()) == []
+
+
+def test_script_checks_on_one_record() -> None:
+    assert only_latin(_record("SMP Bank")) and not without_latin(_record("SMP Bank"))
+    assert without_latin(_record("СМП БАНК")) and not only_latin(_record("СМП БАНК"))
+    mixed, letterless = _record("СМП", "SMP"), _record("123")
+    assert not any(check(r) for check in (only_latin, without_latin) for r in (mixed, letterless))
