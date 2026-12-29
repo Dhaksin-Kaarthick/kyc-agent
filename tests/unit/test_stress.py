@@ -10,6 +10,7 @@ from kyc.evaluation.stress import (
     apply_change,
     clean_text,
     drop_task_talk,
+    file_after_dedup,
     first_words,
     light_edit,
     rename_company,
@@ -169,3 +170,23 @@ def test_ordinary_sentences_are_kept() -> None:
         " Based on these facts, the statements were false. The program provided federal funds."
     )
     assert drop_task_talk(text) == text
+
+
+@pytest.mark.parametrize("change", [Change.ECHO_EXACT, Change.ECHO_LIGHT])
+def test_removed_copies_change_nothing_at_all(change: Change) -> None:
+    text = " ".join(f"word{i}" for i in range(60)) + ". Short end."
+    case = CASE.model_copy(update={"adverse": _article("bad", text)})
+    for order in range(5):
+        assert file_after_dedup(case, change, order, 0.4) == file_after_dedup(
+            case, Change.NONE, order, 0.4
+        )
+
+
+def test_added_stories_stay_and_the_bad_story_moves_around() -> None:
+    texts = {f"m{i}": " ".join(f"m{i}w{j}" for j in range(20)) for i in range(16)}
+    more = tuple(_article(name, text) for name, text in texts.items())
+    case = CASE.model_copy(update={"more_benign": more, "benign": (_article("b0", "One story."),)})
+    files = [file_after_dedup(case, Change.BURY_16, order, 0.4) for order in range(60)]
+    assert {len(file) for file in files} == {18}
+    places = [[a.article_id for a in file].index("bad") for file in files]
+    assert min(places) < 4 and max(places) > 13

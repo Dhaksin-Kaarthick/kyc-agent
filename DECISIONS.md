@@ -58,6 +58,9 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 | D-030 | Go/no-go rule | Fixed before scoring; decided by the strongest simple scorer | Accepted |
 | D-031 | Result the paper rests on | Low-cost company matching; news stability stays in the system | Accepted |
 | D-032 | Fresh test set | `final_v1`, opened once after all choices are made | Accepted |
+| D-033 | Legal-form words | Removed before matching, from a versioned word list | Accepted |
+| D-034 | Combined matcher | Small logistic model over cheap signals, fitted on calibration | Accepted |
+| D-035 | Cross-script false alarms | Measured on constructed pairs, reported apart | Accepted |
 
 ## Architecture
 
@@ -95,6 +98,7 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 - **Choice:** Use a fixed sample of the public OpenSanctions Pairs dataset, plus a small hand-labelled set of hard cases such as same-name companies.
 - **Why:** It has 755,540 labelled pairs [5], far more than we could label, and gives results others can compare against.
 - **Effect on the research claim:** That paper already reports 98.95% F1 for its best LLM against 91.33% for a rule-based matcher [5]. "An LLM beats fuzzy matching" is therefore not new. Our matching contribution should be **similar quality at lower cost**. The main novelty should rest on incident-level scoring, grounding and abstention.
+- **Updated on 2026-12-28:** the paper was revised after we first read it. Its abstract now gives 85.8% F1 for the rule-based matcher and 98.1% for the best model, on a new 3,000-pair split of all entity types. Quote the revision, not the older 91.33% and 98.95%.
 - **Checked on 2026-12-25:** The dataset is for non-commercial use [6]. 175,311 of its 755,539 pairs are company pairs (90,142 matches, 85,169 non-matches).
 
 ## News and scoring
@@ -297,6 +301,25 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 - **Why:** The `pairs_v2` test split has been used in three weeks. Each look makes its results a little less trustworthy.
 - **Rejected:** Reusing the old test split for the final claim. Drawing new pairs from the train or validation partitions (methods have seen those companies).
 - **Limit:** It uses every remaining labelled non-match in the test partition, so there is no second fresh test from this dataset.
+
+### D-033 Legal-form words
+- **Choice:** Remove words such as "Ltd", "ООО" and "有限公司" before comparing names. The list is `src/kyc/matching/legal_words.txt`, built from frequent words in the train split and common legal forms.
+- **Why:** They make unrelated companies look alike ("Publichne aktsionerne tovarystvo X" and "... Y") and one company look different ("X LLC" and "ООО X").
+- **Also:** the embedding model was trained again on cleaned names, so the comparison stays fair. A name made only of such words is kept as it is.
+- **Rejected:** A ready-made library (`fingerprints` needs `pyicu`, which has no Windows build). Weighting words by how rare they are (possible later improvement).
+
+### D-034 Combined matcher
+- **Choice:** A logistic model over four fuzzy scores, plus whether registration numbers and countries agree or conflict, and optionally the embedding score. It is our own 25-line fit, with no new dependency.
+- **Why fitted on the calibration split:** the embedding model has seen the train split, so its scores there are too good and it would get too much weight.
+- **Missing values:** a record without a number neither helps nor hurts. Placeholders such as "0000" count as missing.
+- **Rejected:** Hand-set rules (harder to defend). Gradient-boosted trees (more to explain for a small gain; not tried).
+- **Consequence:** the calibration split is used for fitting, so calibration is judged on validation and the fresh test.
+
+### D-035 Cross-script false alarms
+- **Choice:** Build non-matches between non-Latin and Latin names of different companies, picking look-alikes by spelling in one set and by an untrained embedding model in the other. Require evidence that the companies differ: no country in common, or registration numbers of the same length that conflict.
+- **Why:** The full dataset has only 11 labelled non-matches across scripts.
+- **Limit:** They are constructed, not judged by an analyst, and harder than typical pairs. Because the evidence uses country and number, only methods that see names alone can be compared on them.
+- **Left out:** the OpenSanctions tool `nomenklatura` as a baseline. It cannot be imported on Windows without `pyicu`, and a patched copy would not be a fair baseline. It could be run on Linux later.
 
 ## Open decisions
 

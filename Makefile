@@ -1,4 +1,4 @@
-.PHONY: setup setup-ml lint test eval eval-ml go-no-go reproduce reproduce-ml
+.PHONY: setup setup-ml lint test eval eval-ml go-no-go strengthen reproduce reproduce-ml
 
 setup:
 	uv sync --locked
@@ -37,6 +37,19 @@ go-no-go:
 	uv run python eval/scripts/run_go_no_go.py --split check
 	uv run python eval/scripts/run_go_no_go.py --split check --model granite
 	uv run python eval/scripts/explore_order.py
+	uv run python eval/scripts/remeasure_news.py
+	uv run python eval/scripts/check_injection.py
+
+# Stronger baselines, the combined matcher and the fresh test set. The final split only repeats its first run.
+strengthen:
+	uv run python eval/scripts/build_final.py
+	uv run --group ml python eval/scripts/train_embedding.py --variant core
+	uv run --group ml python eval/scripts/build_cross_negatives.py
+	uv run --group ml python eval/scripts/compare_matchers.py
+	uv run python eval/scripts/analyse_errors.py
+	uv run --group ml python eval/scripts/compare_matchers.py --split final
+	uv run python eval/scripts/analyse_errors.py --split final
+	uv run --group ml python eval/scripts/compare_cross_script.py
 
 reproduce-ml:
 	uv run python eval/scripts/build_dataset.py
@@ -44,3 +57,4 @@ reproduce-ml:
 	uv run --group ml python eval/scripts/train_embedding.py
 	$(MAKE) eval-ml
 	$(MAKE) go-no-go
+	$(MAKE) strengthen

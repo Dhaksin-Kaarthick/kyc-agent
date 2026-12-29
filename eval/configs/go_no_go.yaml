@@ -34,3 +34,5 @@ companies: [Norvane Group, Tellmark Group, Quorvia Group, Bexley Tarn Group, Ost
   Selbourne Quay Group, Grevanta Group, Moxendale Group, Rivenholt Group, Ulvaston Group, Thessaly Row Group,
   Ebonwick Group, Paxtoria Group, Dunmarrow Group, Calvessa Group, Hexborne Group, Larkenfeld Group,
   Nimbrell Group, Stavengard Group, Averlock Group, Zindaro Group]
+# The corrected measurement of 2026-12-29: copies are removed before shuffling, with more orders.
+corrected_orders: 10

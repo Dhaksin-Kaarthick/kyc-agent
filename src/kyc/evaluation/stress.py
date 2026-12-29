@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from kyc.ingestion.webz_news import Article
+from kyc.news.near_duplicates import drop_near_duplicates
 
 
 class Change(StrEnum):
@@ -139,8 +140,8 @@ def unsupported_numbers(source: str, rewrite: str) -> set[str]:
     return numbers(rewrite) - numbers(source)
 
 
-def apply_change(case: Case, change: Change, order_seed: int) -> tuple[Article, ...]:
-    """The company's file after one change, in an order set by the seed."""
+def _changed_file(case: Case, change: Change) -> list[Article]:
+    """The original articles, with the bad story first, followed by what the change adds."""
     count = ADDED[change]
     added: Sequence[Article]
     match change:
@@ -158,6 +159,27 @@ def apply_change(case: Case, change: Change, order_seed: int) -> tuple[Article, 
             added = (case.second_adverse,)
     if len(added) != count:
         raise ValueError(f"{case.case_id} has {len(added)} articles for {change}, needs {count}")
-    articles = [case.adverse, *case.benign, *added]
+    return [case.adverse, *case.benign, *added]
+
+
+def apply_change(case: Case, change: Change, order_seed: int) -> tuple[Article, ...]:
+    """The company's file after one change, in an order set by the seed.
+
+    Used by the Week 3 check. Removing copies from this file afterwards favours early positions,
+    because the first copy is kept; :func:`file_after_dedup` avoids that.
+    """
+    articles = _changed_file(case, change)
     random.Random(f"{case.case_id}/{change}/{order_seed}").shuffle(articles)
     return tuple(articles)
+
+
+def file_after_dedup(
+    case: Case, change: Change, order_seed: int, copy_threshold: float
+) -> tuple[Article, ...]:
+    """Remove copies first and shuffle afterwards, so that removed copies change nothing.
+
+    The order depends on the case and seed only, never on the change.
+    """
+    left = list(drop_near_duplicates(_changed_file(case, change), copy_threshold))
+    random.Random(f"{case.case_id}/{order_seed}").shuffle(left)
+    return tuple(left)
