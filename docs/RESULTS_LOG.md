@@ -321,6 +321,33 @@ Table: [matching_errors_validation.md](../eval/results/tables/matching_errors_va
 make 68 mistakes in 3,000 pairs, the version with AI 62. The largest group, 24 and 25 of them, is
 different organisations with the same name once the legal form is removed. Names alone cannot solve that.
 
+### 4.4 Names in different alphabets
+
+Table: [matching_cross_script.md](../eval/results/tables/matching_cross_script.md).
+**Why:** Weeks 1 and 2 measured only matches found, because the data has almost no labelled non-matches across
+alphabets. We built 472 look-alike pairs of different companies (D-035). They are **constructed, not judged by
+an expert**, and harder than usual, so their false-alarm rates are not those of real use.
+
+Only methods that see names alone can be compared here. Same 243 matches as in section 2.2.
+
+| Method | Uses AI? | Matches found | False alarms on the built pairs | Matches found at a 2% limit |
+|---|---|---|---|---|
+| Name matching, with legal words (Week 1) | no | 25.9% | 0.4% | 15.6% |
+| **Name matching, without legal words, best single score** | **no** | **72.0%** | **0.4% to 0.8%** | **64.6%** |
+| Name scores combined | no | 60.5% | 0.0% | 21.0% |
+| Trained AI, with legal words (Week 2), 3 runs | yes | 74.5%, 76.5%, 83.1% | 1.3% to 2.5% | 0.0% to 3.3% |
+| Trained AI, without legal words, 3 runs | yes | 45.3%, 50.6%, 56.4% | 0.0% to 0.8% | 0.8% to 3.7% |
+
+- **Simple matching improved from 26% to 72%** just by dropping legal words after converting letters.
+- **AI is not clearly better.** Against 72.0%, two of the three Week 2 runs differ by less than chance allows;
+  the third finds 11 points more (+5 to +17), with more false alarms.
+- **Dropping legal words made the AI model worse here**, although it helped on ordinary pairs.
+- **With few false alarms allowed, only simple matching still works.** The 2% limit is set on ordinary
+  validation pairs. To meet it, the AI models must demand nearly identical names, which names in two
+  alphabets rarely reach.
+- **Combining name scores also made this worse** than the best single score (60.5% against 72.0%), because the
+  combination was fitted on ordinary pairs. This is a weakness to fix, not to hide.
+
 ---
 
 ## Limits to mention when presenting
