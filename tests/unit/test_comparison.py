@@ -6,6 +6,7 @@ from kyc.evaluation.comparison import (
     expected_calibration_error,
     precision_at_prevalence,
     render_comparison,
+    subgroup,
 )
 from kyc.evaluation.metrics import compute_metrics
 
@@ -79,9 +80,14 @@ def test_every_method_is_compared_with_the_reference() -> None:
     assert (gap.matcher, gap.reference) == ("better", "plain")
     assert gap.f1.low > 0
     assert [limit for limit, _, _ in gap.recall_at_limits] == list(LIMITS)
-    text = render_comparison(result, "Title", probabilities=("better",))
+    text = render_comparison(result, "Title", probabilities=("better",), rare_limit=0.1)
     assert "| better minus plain |" in text
-    assert "At 1% matches" in text
+    assert "with false alarms limited to 10.0%" in text
+    strict = result.methods[1].at_limits[1].metrics
+    assert strict.false_positive_rate is not None
+    expected = precision_at_prevalence(strict.recall, strict.false_positive_rate, 0.01)
+    [row] = [x for x in text.split("At 1% matches")[1].splitlines() if x.startswith("| better")]
+    assert row.split(" | ")[2] == f"{expected:.3f}"
 
 
 def test_unknown_reference_is_refused() -> None:
@@ -95,3 +101,19 @@ def test_unknown_reference_is_refused() -> None:
             "b",
             LIMITS,
         )
+
+
+def test_subgroup_uses_the_thresholds_of_the_whole_comparison() -> None:
+    validation, scored = _split(1, 0.4), _split(2, 0.4)
+    result = compare_methods(
+        {"a": (validation[1], scored[1])},
+        validation[0],
+        scored[0],
+        np.ones((2, 600)),
+        "a",
+        LIMITS,
+    )
+    mask = np.arange(600) < 100
+    [(name, metrics)] = subgroup(result, {"a": scored[1]}, scored[0], mask)
+    assert name == "a"
+    assert metrics == compute_metrics(scored[0][mask], scored[1][mask], result.methods[0].threshold)

@@ -3,6 +3,7 @@
 seed: 20261229
 n_resamples: 1000
 fpr_limits: [0.01, 0.02, 0.035]
+rare_limit: 0.02  # at 1%, names-only methods find nothing: more non-matches than that share a name
 l2: 1.0
 runs_dir: eval/results/runs/matching_v3
 table_dir: eval/results/tables

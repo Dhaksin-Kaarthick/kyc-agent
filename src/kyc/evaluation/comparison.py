@@ -143,7 +143,19 @@ def _rate(metrics: MatchMetrics) -> float:
     return metrics.false_positive_rate or 0.0
 
 
-def render_comparison(result: Comparison, title: str, probabilities: Collection[str]) -> str:
+def subgroup(
+    result: Comparison, scores: Mapping[str, FloatArray], labels: BoolArray, mask: BoolArray
+) -> list[tuple[str, MatchMetrics]]:
+    """Every method on part of the split, with its threshold unchanged."""
+    return [
+        (m.matcher, compute_metrics(labels[mask], scores[m.matcher][mask], m.threshold))
+        for m in result.methods
+    ]
+
+
+def render_comparison(
+    result: Comparison, title: str, probabilities: Collection[str], rare_limit: float
+) -> str:
     """Markdown tables. ECE is shown only for ``probabilities``, the methods that output them."""
     limits = [item.limit for item in result.methods[0].at_limits]
     lines = [
@@ -183,13 +195,13 @@ def render_comparison(result: Comparison, title: str, probabilities: Collection[
         )
     lines += [
         "",
-        f"Expected precision when matches are rare, using the strictest limit ({limits[0]:.1%}):",
+        f"Expected precision when matches are rare, with false alarms limited to {rare_limit:.1%}:",
         "",
         "| Matcher | " + " | ".join(f"At {share:.4g}% matches" for share in (10, 1, 0.1)) + " |",
         "|---|---|---|---|",
     ]
     for m in result.methods:
-        strict = m.at_limits[0].metrics
+        [strict] = [a.metrics for a in m.at_limits if a.limit == rare_limit]
         cells = [f"{precision_at_prevalence(strict.recall, _rate(strict), p):.3f}" for p in RARE]
         lines.append(f"| {m.matcher} | {' | '.join(cells)} |")
     return "\n".join(lines) + "\n"
