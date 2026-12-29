@@ -116,3 +116,23 @@ def test_leftover_checkpoints_are_refused(tmp_path: Path) -> None:
     config = TrainingConfig.model_validate(SETTINGS["training"])
     with pytest.raises(ValueError, match="checkpoint"):
         fine_tune("m", "r", "", [], config, 1, tmp_path)
+
+
+def test_core_examples_hold_no_legal_words_and_skip_equal_cores() -> None:
+    def pair(left: str, right: str, *, match: bool) -> LabelledPair:
+        sides = (
+            CompanyRecord(names=(name,), countries=(), registration_numbers=())
+            for name in (left, right)
+        )
+        return LabelledPair(pair_id=left, left=next(sides), right=next(sides), is_match=match)
+
+    pairs = [
+        pair("Acme Ltd", "ACME LLC", match=True),
+        pair("Zorya Ltd", "Mayak Ltd", match=False),
+        pair("Delta Ltd", "Delta GmbH", match=False),  # equal once the legal form is gone
+    ]
+    assert [tuple(e) for e in build_examples(pairs, seed=1, core=True)] == [
+        ("acme", "acme", True),
+        ("zorya", "mayak", False),
+    ]
+    assert len(build_examples(pairs, seed=1)) == 3

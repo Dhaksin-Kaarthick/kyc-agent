@@ -33,7 +33,9 @@ def _hardest(left: list[str], right: list[str]) -> tuple[str, str]:
     return max(product(left, right), key=lambda p: fuzz.token_sort_ratio(keys[p[0]], keys[p[1]]))
 
 
-def build_examples(pairs: Sequence[LabelledPair], seed: int) -> list[TrainingExample]:
+def build_examples(
+    pairs: Sequence[LabelledPair], seed: int, *, core: bool = False
+) -> list[TrainingExample]:
     """One example per pair: random names for a match, the most similar names for a non-match.
 
     A non-match whose chosen names are identical is skipped; names alone cannot separate it.
@@ -41,7 +43,7 @@ def build_examples(pairs: Sequence[LabelledPair], seed: int) -> list[TrainingExa
     rng = random.Random(seed)
     examples = []
     for pair in pairs:
-        left, right = usable_names(pair.left), usable_names(pair.right)
+        left, right = (usable_names(side, core=core) for side in (pair.left, pair.right))
         if not left or not right:
             continue
         if pair.is_match:
@@ -65,6 +67,7 @@ class TrainingConfig(BaseModel):
     margin: float
     max_seq_length: int
     freeze_token_embeddings: bool
+    core_names: bool = False
 
 
 def training_settings(config: Mapping[str, Any]) -> dict[str, JsonValue]:

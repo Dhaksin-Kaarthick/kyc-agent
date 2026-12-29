@@ -91,3 +91,22 @@ def test_missing_ml_group_names_the_fix(monkeypatch: pytest.MonkeyPatch) -> None
     with pytest.raises(RuntimeError, match="make setup-ml"):
         load_encoder("any/model", None, "", 8)
     assert os.environ["USE_HUB_KERNELS"] == "NO"
+
+
+def test_core_names_drop_the_legal_form_before_encoding() -> None:
+    seen: list[str] = []
+
+    class Spy:
+        def encode(self, texts: Sequence[str]) -> NDArray[np.float32]:
+            seen.extend(texts)
+            return np.ones((len(texts), 1), dtype=np.float32)
+
+    pair = (
+        CompanyRecord(names=("Acme Trading Ltd",), countries=(), registration_numbers=()),
+        CompanyRecord(names=("ООО Ромашка",), countries=(), registration_numbers=()),
+    )
+    EmbeddingMatcher("core", Spy(), core=True).score_pairs([pair])
+    assert sorted(seen) == ["acme trading", "ромашка"]
+    seen.clear()
+    EmbeddingMatcher("plain", Spy()).score_pairs([pair])
+    assert sorted(seen) == ["Acme Trading Ltd", "ООО Ромашка"]

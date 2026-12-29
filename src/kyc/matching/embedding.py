@@ -10,7 +10,7 @@ from numpy.typing import NDArray
 
 from kyc.common.models import CompanyRecord
 from kyc.matching.base import RecordPair
-from kyc.matching.normalise import normalise_name
+from kyc.matching.normalise import core_name, normalise_name
 
 
 class Encoder(Protocol):
@@ -21,26 +21,36 @@ class Encoder(Protocol):
         ...
 
 
-def usable_names(record: CompanyRecord) -> list[str]:
-    """Names in natural form; the models expect ordinary text, not stripped tokens."""
-    return [
-        " ".join(unicodedata.normalize("NFKC", name).split())
-        for name in record.names
-        if normalise_name(name, transliterate=False)
-    ]
+def usable_names(record: CompanyRecord, *, core: bool = False) -> list[str]:
+    """Names in natural form, or normalised without their legal form when ``core`` is set."""
+    names = [name for name in record.names if normalise_name(name, transliterate=False)]
+    if core:
+        return list(dict.fromkeys(core_name(name) for name in names))
+    return [" ".join(unicodedata.normalize("NFKC", name).split()) for name in names]
 
 
 class EmbeddingMatcher:
     """Highest cosine similarity over every pair of names."""
 
-    def __init__(self, name: str, encoder: Encoder, weights_sha256: str | None = None) -> None:
+    def __init__(
+        self,
+        name: str,
+        encoder: Encoder,
+        weights_sha256: str | None = None,
+        *,
+        core: bool = False,
+    ) -> None:
         self.name = name
+        self._core = core
         self.weights_sha256 = weights_sha256
         self._encoder = encoder
 
     def score_pairs(self, pairs: Sequence[RecordPair]) -> list[float]:
         """Score each pair; 0.0 when either side has no usable name."""
-        sides = [(usable_names(left), usable_names(right)) for left, right in pairs]
+        sides = [
+            (usable_names(left, core=self._core), usable_names(right, core=self._core))
+            for left, right in pairs
+        ]
         texts = sorted({name for pair in sides for side in pair for name in side})
         if not texts:
             return [0.0] * len(pairs)

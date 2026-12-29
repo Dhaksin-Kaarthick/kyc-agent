@@ -1,0 +1,4 @@
+# Overrides for embedding.yaml: the same model and settings, trained and scored on core names (no legal form).
+training:
+  core_names: true
+  output_dir: data/models/tuned_core
