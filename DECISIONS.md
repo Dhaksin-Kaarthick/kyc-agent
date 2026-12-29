@@ -20,7 +20,7 @@ One entry per design choice: what was chosen, why, and what was rejected.
 
 D-001 to D-017 and D-019 to D-026 were approved by the project owner on 2026-12-25.
 D-027 to D-030 were approved with the Week 3 plan on 2026-12-27.
-D-031 and D-032 were proposed on 2026-12-28 and wait for approval.
+D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 
 ## Index
 
@@ -51,13 +51,13 @@ D-031 and D-032 were proposed on 2026-12-28 and wait for approval.
 | D-023 | Embedding matcher | Names only; model chosen on validation; fine-tuned with 3 seeds | Accepted |
 | D-024 | Hard cases | Cross-script pairs from existing labels; same-name cases from GLEIF later | Accepted |
 | D-025 | What counts as one incident | Same company and same underlying conduct | Accepted |
-| D-026 | What is new in the paper | Stress-testing company risk scores against news coverage | Open again: the check gave no-go |
+| D-026 | What is new in the paper | Stress-testing company risk scores against news coverage | Superseded by D-031 |
 | D-027 | Order of work | Go/no-go check in Week 3, matching cascade in Week 4 | Accepted |
 | D-028 | News articles for the benchmark | Webz.io free news files; GDELT kept for later | Accepted |
 | D-029 | Running the local LLM | llama.cpp server; Qwen3.5-4B and Granite 4.2 3B as candidates | Accepted |
 | D-030 | Go/no-go rule | Fixed before scoring; decided by the strongest simple scorer | Accepted |
-| D-031 | Result the paper rests on | Low-cost company matching; news stability stays in the system | Proposed |
-| D-032 | Fresh test set | `final_v1`, opened once after all choices are made | Proposed |
+| D-031 | Result the paper rests on | Low-cost company matching; news stability stays in the system | Accepted |
+| D-032 | Fresh test set | `final_v1`, opened once after all choices are made | Accepted |
 
 ## Architecture
 

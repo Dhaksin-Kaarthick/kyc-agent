@@ -1,6 +1,6 @@
 # Strengthen Weeks 1 to 3
 
-**Status:** Proposed on 2026-12-28, with D-031 and D-032. No code until the project owner approves. Week 4 is not planned here.
+**Status:** Approved by the project owner on 2026-12-29, with D-031 and D-032. Week 4 is not planned here.
 
 **Goal:** Close the gaps that a reviewer would find in Weeks 1 to 3, and settle which result the paper rests on.
 
