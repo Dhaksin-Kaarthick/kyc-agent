@@ -14,7 +14,7 @@ MIN_NUMBER_LENGTH = 5
 SIGNALS = ("number_agrees", "number_conflicts", "country_agrees", "country_conflicts")
 
 
-def _numbers(record: CompanyRecord) -> frozenset[str]:
+def clean_numbers(record: CompanyRecord) -> frozenset[str]:
     """Registration numbers without punctuation; placeholders such as "0000" are dropped."""
     cleaned = ("".join(filter(str.isalnum, n)).upper() for n in record.registration_numbers)
     return frozenset(n for n in cleaned if len(n) >= MIN_NUMBER_LENGTH and len(set(n)) > 1)
@@ -28,7 +28,7 @@ def signals(left: CompanyRecord, right: CompanyRecord) -> dict[str, float]:
             return 0.0, 0.0
         return (0.0, 1.0) if a.isdisjoint(b) else (1.0, 0.0)
 
-    numbers = compare(_numbers(left), _numbers(right))
+    numbers = compare(clean_numbers(left), clean_numbers(right))
     countries = compare(frozenset(left.countries), frozenset(right.countries))
     return dict(zip(SIGNALS, (*numbers, *countries), strict=True))
 
