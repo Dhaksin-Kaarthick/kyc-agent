@@ -6,7 +6,8 @@ deleted: each new experiment adds a section with **before**, **after** and **why
 Every value comes from a saved run or a committed results table. The commit in each section shows the
 exact version of the code.
 
-**Latest update:** 2026-12-28, Week 3: the go/no-go check gave **no-go**, and a review
+**Latest update:** 2026-12-29: simple rules now match the trained AI model on validation data (section 4,
+preliminary). 2026-12-28, Week 3: the go/no-go check gave **no-go**, and a review
 found the check less certain than first reported (section 3.2). Section 3.1 was corrected too.
 
 ## Summary
@@ -275,6 +276,50 @@ nothing on company risk scores, which does not prove that nothing exists.
 
 ---
 
+## Strengthening Weeks 1 to 3 (preliminary)
+
+**These are validation results.** Methods and thresholds were chosen on the same 3,000 pairs, so the
+values are somewhat too good. They must be confirmed on the fresh test set `final_v1`, which stays closed
+until a language model is tested too (D-032).
+
+### 4.1 Stronger name matching, and a fair rematch with AI
+
+Table: [matching_v3_validation.md](../eval/results/tables/matching_v3_validation.md).
+**Why:** an audit found that the Week 1 name matching was too weak a baseline. Words such as "Ltd" and "ООО"
+made different companies look alike and one company look different. They are now removed first, for the AI
+model as well.
+
+| Method | Uses AI? | Sees more than names? | F1 before | F1 after |
+|---|---|---|---|---|
+| Name matching | no | no | 0.937 | **0.966** |
+| Trained AI model (LaBSE), 3 runs | yes | no | 0.952 to 0.957 | **0.968 to 0.970** |
+
+"Before" is with legal words, "after" is without them.
+
+### 4.2 Combining cheap signals
+
+| Method | Uses AI? | F1 (95% CI) | False alarms | Matches found |
+|---|---|---|---|---|
+| Name scores only | no | 0.967 (0.959-0.975) | 2.6% | 96.1% |
+| Names + registration number | no | 0.976 (0.968-0.983) | 2.5% | 97.8% |
+| Names + country | no | 0.969 (0.961-0.977) | 2.2% | 96.1% |
+| **Names + number + country** | **no** | **0.977 (0.970-0.984)** | **1.9%** | **97.4%** |
+| The same + trained AI, 3 runs | yes | 0.979 to 0.980 | 1.9% to 2.0% | 97.7% to 97.9% |
+
+- **Adding AI gives no clear gain:** +0.0017 to +0.0024 F1, and all three 95% ranges include zero.
+- **It does not depend on registration numbers.** For the 1,685 pairs where a number is missing, the
+  no-AI rules score 0.975 and the AI model 0.973 to 0.977.
+- **When matches are rare**, precision drops for every method. If 1 pair in 100 is a match and 2% false
+  alarms are allowed, about one alert in three is right, with or without AI.
+
+### 4.3 What still goes wrong
+
+Table: [matching_errors_validation.md](../eval/results/tables/matching_errors_validation.md). The no-AI rules
+make 68 mistakes in 3,000 pairs, the version with AI 62. The largest group, 24 and 25 of them, is
+different organisations with the same name once the legal form is removed. Names alone cannot solve that.
+
+---
+
 ## Limits to mention when presenting
 
 - Half of the test pairs are matches. In real screening matches are rare, so precision would be lower.
@@ -284,6 +329,7 @@ nothing on company risk scores, which does not prove that nothing exists.
 - Part of LaBSE (its word table) was not trained, because the model does not fit fully in 6 GB of
   graphics memory.
 - Only LaBSE was trained, so we cannot say it is the best model after training.
-- Combining name matching with the AI model has not been tested yet.
+- The results in section 4 are preliminary, from validation data only.
+- OpenSanctions' own matching tool could not be compared: one of its parts has no Windows version.
 
 Full method: [evaluation.md](evaluation.md). Reasons for each choice: [DECISIONS.md](../DECISIONS.md).
