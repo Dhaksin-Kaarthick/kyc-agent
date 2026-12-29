@@ -295,7 +295,7 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 - **Why:** Papers from 2026 already cover order effects, copied evidence and separating reading from combining. The matching question has expert labels, and the dataset's authors name low-cost and cross-script matching as open.
 - **Rejected:** News stability as the main result, for now (crowded, needs hand labels, and our one check was flawed). It is the fallback.
 - **Trade-off:** Reviewers may see a comparison and not a new method. The research claim in `CLAUDE.md` would need the owner's edit.
-- **So far (validation, preliminary):** on ordinary pairs AI adds almost nothing to cheap rules; on names in different scripts it helps somewhat (`docs/RESULTS_LOG.md`, sections 4.1 to 4.4). This fits the question, but only `final_v1` can confirm it.
+- **So far (validation, preliminary):** on ordinary pairs AI adds almost nothing to cheap rules; on names in different scripts it helps somewhat (`docs/RESULTS_LOG.md`, sections 4.1 to 4.7). This fits the question, but only `final_v1` can confirm it.
 - **Details:** `docs/plans/2026-12-28-strengthen-weeks-1-3.md`.
 
 ### D-032 Fresh test set
@@ -310,13 +310,16 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 - **Choice:** Remove words such as "Ltd", "ООО" and "有限公司" before comparing names. The list is `src/kyc/matching/legal_words.txt`, built from frequent words in the train split and common legal forms.
 - **Why:** They make unrelated companies look alike ("Publichne aktsionerne tovarystvo X" and "... Y") and one company look different ("X LLC" and "ООО X").
 - **Also:** the embedding model was trained again on cleaned names, so the comparison stays fair. A name made only of such words is kept as it is. Cleaning also lower-cases names, drops punctuation and joins initials, so the before/after change of the AI model cannot be credited to legal words alone.
-- **Known gaps, found in review on 2026-12-29:** "Sàrl", "sp. z o.o.", "de C.V." and Turkish capitals are not fully removed, and a single letter before initials is joined to them ("Company A B.V." becomes "abv"). To be fixed before the next training of the AI model, because both must use the same cleaning.
+- **Extended on 2026-12-29** after a review found gaps: forms of several words ("S.A. de C.V.", "Sp. z o.o."), more languages, unitary and treasury enterprises, accents and Turkish capitals. Single letters are no longer legal words, and initials join a form only when they spell one. Chosen from the train split only. Scores on ordinary pairs did not change by more than chance (`docs/RESULTS_LOG.md`, section 4.7); it is kept because it is correct.
+- **What counts:** the legal type of an organisation. Trade words such as "trading" and "holding" stay, because they are part of the name. Forms that can also be names ("SAL", "SE") are kept at the start of a name.
+- **Guard:** the cleaning version is part of a trained model's settings, so a model trained on other names is refused.
+- **Known gaps:** misspelled forms, and a person's initials that look like a form ("named after A.S. Popov").
 - **Rejected:** A ready-made library (`fingerprints` needs `pyicu`, which has no Windows build). Weighting words by how rare they are (possible later improvement).
 
 ### D-034 Combined matcher
 - **Choice:** A logistic model over four fuzzy scores, plus whether registration numbers and countries agree or conflict, and optionally the embedding score. It is our own 25-line fit, with no new dependency.
 - **Why fitted on the calibration split:** the embedding model has seen the train split, so its scores there are too good and it would get too much weight.
-- **Odd weight, found in review:** agreeing countries lower the score slightly (-0.53) compared with a missing country; only a conflict (-2.12) works as expected. On the calibration split 70% of non-matches agree on country, against 72% of matches, so agreement says almost nothing. It must not appear in an explanation as evidence against a match.
+- **Odd weight, found in review:** agreeing countries lower the score slightly (-0.53, and -0.50 with the extended cleaning) compared with a missing country; only a conflict (-2.12) works as expected. On the calibration split 70% of non-matches agree on country, against 72% of matches, so agreement says almost nothing. It must not appear in an explanation as evidence against a match.
 - **Missing values:** a record without a number neither helps nor hurts. Placeholders such as "0000" count as missing.
 - **Rejected:** Hand-set rules (harder to defend). Gradient-boosted trees (more to explain for a small gain; not tried).
 - **Consequence:** the calibration split is used for fitting, so calibration is judged on validation and the fresh test.
@@ -326,6 +329,7 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 - **Why:** The full dataset has only 11 labelled non-matches across scripts.
 - **Limit:** They are constructed, not judged by an analyst. *Corrected on 2026-12-29 after review:* they are less alike than ordinary non-matches, not harder, so false-alarm rates on them are probably too low. Because the evidence uses country and number, only methods that see names alone can be compared on them. This does not apply to the 243 expert-labelled matches, where every method is reported.
 - **How sure the evidence is:** the same rule would call 5.3% of expert-labelled matches "different" (1.0% across scripts), so a few constructed pairs may really be the same company.
+- **Frozen exactly:** a small file stores which version of each record was used, because one source id can have several. The pairs are rebuilt from it and never picked again, so a change in name cleaning cannot alter them.
 - **Left out:** the OpenSanctions tool `nomenklatura` as a baseline. It cannot be imported on Windows without `pyicu`, and a patched copy would not be a fair baseline. It could be run on Linux later.
 
 ## Open decisions

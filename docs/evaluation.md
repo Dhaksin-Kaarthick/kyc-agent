@@ -95,7 +95,9 @@ good. The fresh set `final_v1` (3,344 pairs, `eval/splits/final_v1.csv`) will be
 language-model stage exists; `compare_matchers.py` refuses to open it before then (D-032).
 
 - **Cleaned names** (D-033): "Ltd", "GmbH", "ООО" and similar words are dropped before matching. The
-  embedding model was trained again on cleaned names, with the same training settings and three seeds. For
+  embedding model was trained again on cleaned names, with the same training settings and three seeds
+  (twice: the list of legal forms was extended on 2026-12-29, before and after in
+  [matching_cleaning.md](../eval/results/tables/matching_cleaning.md)). For
   it, cleaning also means lower case, no punctuation and joined initials, so its before/after change has
   several causes.
 - **Combined matcher** (D-034): a logistic model over four name scores, registration number and country,
@@ -108,16 +110,17 @@ error (ECE), recall at fixed false-positive rates, expected precision when match
 for pairs without a registration number. Mistakes by cause:
 [matching_errors_validation.md](../eval/results/tables/matching_errors_validation.md).
 
-The F1 gain from AI is +0.0017 to +0.0024 and no interval excludes zero. Recall at a 3.5% false-positive
-rate is 0.4 points higher (about 6 of 1,500 matches), and those intervals just exclude zero for all three
-seeds. It is the only one of four measures that does, with no correction for testing four, and the seeds
-share the same pairs. We treat it as weak evidence until the fresh test.
+The F1 gain from AI is +0.0018 to +0.0024 and no interval excludes zero. Recall at a 3.5% false-positive
+rate is 0.5 points higher (about 8 of 1,500 matches); those intervals just exclude zero for two seeds and
+start at zero for one. It is the only one of four measures that does, with no correction for testing four,
+and the seeds share the same pairs. We treat it as weak evidence until the fresh test.
 
 **Names in different scripts:** every method is scored on the 243 expert-labelled matches. False alarms are
 measured on 462 constructed non-matches (D-035), because the dataset has only 11 labelled ones; there, only
 methods that see names alone are compared. The constructed pairs are less alike than ordinary non-matches,
-so false-alarm rates are probably too low. AI adds 2 to 3 points of recall to the rules (one of three
-intervals clearly excludes zero), and ranks these pairs better than name scores do:
+so false-alarm rates are probably too low. AI adds 4 to 5 points of recall to the rules, and all three
+intervals exclude zero, but its false-positive rate on ordinary pairs is also slightly higher; at an equal
+2% there it adds 2 to 3 points. It ranks these pairs better than name scores do:
 [matching_cross_script.md](../eval/results/tables/matching_cross_script.md).
 
 **What the fresh test set shares with earlier data:**

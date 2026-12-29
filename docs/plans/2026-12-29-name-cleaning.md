@@ -1,6 +1,6 @@
 # Fix the name cleaning
 
-**Status:** Approved by the project owner on 2026-12-29 ("fix the missed company endings, retrain the AI and rerun the tables").
+**Status:** Approved by the project owner on 2026-12-29 ("fix the missed company endings, retrain the AI and rerun the tables"). Done the same day; results in `docs/RESULTS_LOG.md`, section 4.7.
 
 **Goal:** Remove legal forms that the first version misses, without eating into real names, and measure the effect fairly.
 

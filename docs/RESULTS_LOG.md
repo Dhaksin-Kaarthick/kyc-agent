@@ -6,8 +6,9 @@ deleted: each new experiment adds a section with **before**, **after** and **why
 Every value comes from a saved run or a committed results table. The commit in each section shows the
 exact version of the code.
 
-**Latest update:** 2026-12-29: on ordinary pairs, adding AI to simple rules gives almost no gain; on names in
-different alphabets it helps somewhat (sections 4.1 to 4.4, preliminary). The news check was repeated without
+**Latest update:** 2026-12-29: better name cleaning did not change the scores on ordinary pairs, where AI still
+adds almost nothing to simple rules. On names in different alphabets AI adds 4 to 5 points (section 4.7,
+preliminary). The news check was repeated without
 its mistake (4.5), and hidden instructions were tried on real models (4.6). 2026-12-28, Week 3: the go/no-go check gave **no-go**, and a review
 found the check less certain than first reported (section 3.2). Section 3.1 was corrected too.
 
@@ -286,6 +287,10 @@ which stays closed until a language model is tested too (D-032).
 An independent review on 2026-12-29 checked sections 4.1 to 4.4. It found the numbers right but some
 statements wrong. They are corrected below, and 4.4 lists what changed.
 
+**Sections 4.1 to 4.4 use the first name cleaning** and keep their values as a record. The tables they link to
+were made again with better cleaning later that day, so they show the values of section 4.7. The older tables
+are in the git history, at the commit named in each section.
+
 ### 4.1 Stronger name matching, and a fair rematch with AI
 
 Commit `9633016`. Table: [matching_v3_validation.md](../eval/results/tables/matching_v3_validation.md).
@@ -429,6 +434,51 @@ Table: [injection_check.md](../eval/results/tables/injection_check.md).
 - This is a small test on development stories. It tests a model that scores articles directly, which our final
   system will not do. The same attack must be tried on the news-reading step when that is built.
 
+### 4.7 Better name cleaning
+
+Matching from commit `ad30d2c`, names in different alphabets from `785f828`. Table with every method:
+[matching_cleaning.md](../eval/results/tables/matching_cleaning.md). To make it again, run
+`compare_matchers.py` at commits `9633016` and `ad30d2c`, then `compare_runs.py`.
+**Why:** the review found company endings that the first cleaning missed (D-033). It now also removes forms
+such as "FZE", "Лтд", "ФГУП", "S.A. de C.V.", "Sp. z o.o." and "Sàrl", and no longer damages names such as
+"Vitamin C S.A." or "Z Energy". The endings were chosen from training names only. The AI model was trained
+again on the new names, with the same settings.
+
+**Ordinary pairs (3,000, validation):**
+
+| Method | Uses AI? | F1 before | F1 after | Change (95% CI) | False alarms before | After |
+|---|---|---|---|---|---|---|
+| Name matching | no | 0.966 | 0.967 | +0.0011 (-0.0032 to +0.0064) | 3.1% | 2.3% |
+| Best single name score | no | 0.969 | 0.969 | +0.0007 (+0.0000 to +0.0017) | 3.2% | 3.2% |
+| Trained AI, names only, 3 runs | yes | 0.968 to 0.970 | 0.968 to 0.970 | -0.0013 to +0.0027, all include zero | 3.5% to 3.9% | 2.3% to 3.4% |
+| **Names + number + country** | **no** | **0.977** | **0.977** | **-0.0003 (-0.0011 to +0.0000)** | **1.9%** | **1.9%** |
+| The same + trained AI, 3 runs | yes | 0.979 to 0.980 | 0.979 | -0.0006 to +0.0004, all include zero | 1.9% to 2.0% | 2.1% to 2.3% |
+
+**Names in different alphabets (243 matches found):**
+
+| Method | Uses AI? | Before | After |
+|---|---|---|---|
+| Best single name score | no | 72.0% | 71.6% |
+| Trained AI, cleaned names, 3 runs | yes | 45.3%, 50.6%, 56.4% | 44.9%, 21.4%, 37.4% |
+| **Names + number + country** | **no** | **70.8%** | **71.2%** |
+| The same + trained AI, 3 runs | yes | 73.7%, 73.7%, 72.8% | 76.5%, 75.3%, 75.3% |
+
+- **Better cleaning did not improve the scores.** On ordinary pairs no F1 score clearly changed.
+  We keep it because it treats names correctly, not because it scores higher.
+- **On ordinary pairs AI still adds almost nothing to the rules:** +0.0018 to +0.0024 F1, and all three ranges
+  include zero. At 3.5% false alarms it finds 98.4% of matches against 97.9%; two of three ranges exclude zero
+  and one starts at zero.
+- **Across alphabets AI now helps in all three runs:** 4 to 5 points more than the rules alone, and every range
+  excludes zero (the lowest starts at +1.6). Part of this comes from a looser threshold, because the AI version
+  also raises slightly more false alarms on ordinary pairs (2.1% to 2.3% against 1.9%). With both held to 2%
+  there, it finds 2 to 3 points more.
+- **Added to name scores alone, the AI gain is no longer clear** (0.4 to 3.3 points; it was about 5 in 4.4). So
+  gains of a few points on 243 pairs move with small changes, and none of them is final.
+- **The AI model on its own got worse across alphabets** at its usual threshold. It still ranks these pairs as
+  well as before (AUC 0.964 to 0.968); the threshold set on ordinary pairs does not suit them.
+- **Mistakes on ordinary pairs:** 69 for the rules (68 before) and 64 with AI (62 before). Different companies
+  with the same name are still the largest group: 24 and 26.
+
 ---
 
 ## Limits to mention when presenting
@@ -445,7 +495,7 @@ Table: [injection_check.md](../eval/results/tables/injection_check.md).
 - 72% of the pairs in the fresh test set involve a company from the old test set
   ([final_v1_composition.md](../eval/results/tables/final_v1_composition.md)). The pairs are new, but many companies
   are not.
-- Name cleaning still misses some legal forms, such as "Sàrl" and "sp. z o.o." (D-033).
+- Name cleaning still misses misspelled legal forms, and it removes initials such as "A.S." inside a name (D-033).
 - OpenSanctions' own matching tool could not be compared: one of its parts has no Windows version.
 
 Full method: [evaluation.md](evaluation.md). Reasons for each choice: [DECISIONS.md](../DECISIONS.md).
