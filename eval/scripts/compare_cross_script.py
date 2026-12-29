@@ -7,7 +7,14 @@ from common import ROOT, load_yaml
 from compare_matchers import Remember, load_pairs
 
 from kyc.evaluation.harness import read_pairs
-from kyc.evaluation.metrics import best_f1_threshold, threshold_at_fpr
+from kyc.evaluation.metrics import (
+    best_f1_threshold,
+    bootstrap_recall,
+    bootstrap_weights,
+    paired_recall_difference,
+    threshold_at_fpr,
+)
+from kyc.evaluation.splits import read_clusters
 from kyc.matching.combined import CombinedMatcher
 
 LIMIT = 0.02
@@ -56,20 +63,51 @@ def main() -> None:
         f"| Model, {LIMIT:.0%} limit |",
         "|---|---|---|---|---|---|---|",
     ]
+    reference = config["cross_script_reference"]
+    thresholds = {
+        name: (
+            best_f1_threshold(labels["validation"], by["validation"]),
+            threshold_at_fpr(labels["validation"], by["validation"], LIMIT),
+        )
+        for name, by in scores.items()
+    }
     for name, by in scores.items():
-        validation = labels["validation"]
-        cells = []
-        for threshold in (
-            best_f1_threshold(validation, by["validation"]),
-            threshold_at_fpr(validation, by["validation"], LIMIT),
-        ):
-            cells += [f"{np.mean(by[part] >= threshold):.3f}" for part in sources]
+        cells = [
+            f"{np.mean(by[part] >= threshold):.3f}"
+            for threshold in thresholds[name]
+            for part in sources
+        ]
         lines.append(f"| {name} | {' | '.join(cells)} |")
     lines += [
         "",
         "The first three columns use the threshold with the best F1 on validation. The last three "
         f"allow {LIMIT:.0%} false alarms on validation.",
+        "",
+        f"Matches found compared with `{reference}`, the names-only method without AI that has the "
+        "best F1 on validation. Intervals resample companies and treat thresholds as fixed.",
+        "",
+        f"| Matcher | Matches found (95% CI) | Difference | Difference, {LIMIT:.0%} limit |",
+        "|---|---|---|---|",
     ]
+    clusters = read_clusters(ROOT / dataset["cross_script_csv"])
+    weights = bootstrap_weights(
+        [clusters[p.pair_id] for p in rows["matches"]], config["seed"], config["n_resamples"]
+    )
+    for name, by in scores.items():
+        ci = bootstrap_recall(by["matches"], thresholds[name][0], weights)
+        cells = [
+            f"{np.mean(by['matches'] >= thresholds[name][0]):.3f} ({ci.low:.3f}-{ci.high:.3f})"
+        ]
+        for own, other in zip(thresholds[name], thresholds[reference], strict=True):
+            base = scores[reference]["matches"]
+            gap = np.mean(by["matches"] >= own) - np.mean(base >= other)
+            ci = paired_recall_difference(
+                labels["matches"], base, other, by["matches"], own, weights
+            )
+            cells.append(f"{gap:+.3f} ({ci.low:+.3f} to {ci.high:+.3f})")
+        if name == reference:
+            cells[1:] = ["", ""]
+        lines.append(f"| {name} | {' | '.join(cells)} |")
     text = "\n".join(lines) + "\n"
     table = ROOT / config["table_dir"] / "matching_cross_script.md"
     table.write_text(text, encoding="utf-8", newline="\n")

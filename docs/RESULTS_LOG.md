@@ -306,7 +306,10 @@ model as well.
 | **Names + number + country** | **no** | **0.977 (0.970-0.984)** | **1.9%** | **97.4%** |
 | The same + trained AI, 3 runs | yes | 0.979 to 0.980 | 1.9% to 2.0% | 97.7% to 97.9% |
 
-- **Adding AI gives no clear gain:** +0.0017 to +0.0024 F1, and all three 95% ranges include zero.
+- **Adding AI gives no clear gain in F1:** +0.0017 to +0.0024, and all three 95% ranges include zero.
+- **One measure does show a small gain.** When both may raise 3.5% false alarms, the AI version finds 98.3%
+  of matches and the no-AI rules 97.9%. The ranges exclude zero in all three runs (+0.1 to about +1.1
+  points). At 1% and 2% false alarms they include zero.
 - **It does not depend on registration numbers.** For the 1,685 pairs where a number is missing, the
   no-AI rules score 0.975 and the AI model 0.973 to 0.977.
 - **When matches are rare**, precision drops for every method. If 1 pair in 100 is a match and 2% false

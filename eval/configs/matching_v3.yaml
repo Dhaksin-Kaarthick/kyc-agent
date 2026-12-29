@@ -25,3 +25,5 @@ combined:  # name: [extra matcher or null, signals]
   ai_all_seed3: [embedding_core_seed3, [number_agrees, number_conflicts, country_agrees, country_conflicts]]
 # The best method without AI on validation. A gain from AI counts only against this one.
 reference: rules_all
+# Names-only method without AI with the best F1 on validation, for names in different scripts.
+cross_script_reference: fuzzy_core_wratio
