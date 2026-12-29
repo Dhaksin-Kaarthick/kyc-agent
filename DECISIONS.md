@@ -287,6 +287,7 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 - **Control:** A separate new problem must raise the score, or the check is invalid.
 - **Trade-off:** Five points is a judgement, not a standard, and 30 cases can miss a small effect. The LLM gives a score here only because it is the baseline under test; our own system still never lets it (D-008).
 - **Lesson, 2026-12-28:** the rule lacked a null control. Exact copies should give a change of about zero, and they did not, because files were shuffled before copy removal. Any new check must shuffle after copy removal, require that null result, use more reading orders and state in advance how small an effect it can detect.
+- **Repeated on 2026-12-29** with copies removed first and 10 orders, on the same cases: exact copies now give 0.0. Reworded copies show no clear effect, 16 harmless stories lower the Granite score by 19.3 points, and order still changes many decisions (`docs/RESULTS_LOG.md`, section 4.5). It corrects the measurement and does not replace the verdict.
 - **Rejected:** Deciding on how often review decisions flip (cases already above the threshold cannot flip upwards).
 
 ### D-031 Result the paper rests on
@@ -294,6 +295,7 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 - **Why:** Papers from 2026 already cover order effects, copied evidence and separating reading from combining. The matching question has expert labels, and the dataset's authors name low-cost and cross-script matching as open.
 - **Rejected:** News stability as the main result, for now (crowded, needs hand labels, and our one check was flawed). It is the fallback.
 - **Trade-off:** Reviewers may see a comparison and not a new method. The research claim in `CLAUDE.md` would need the owner's edit.
+- **So far (validation, preliminary):** on ordinary pairs AI adds almost nothing to cheap rules; on names in different scripts it helps somewhat (`docs/RESULTS_LOG.md`, sections 4.1 to 4.4). This fits the question, but only `final_v1` can confirm it.
 - **Details:** `docs/plans/2026-12-28-strengthen-weeks-1-3.md`.
 
 ### D-032 Fresh test set

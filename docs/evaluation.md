@@ -94,8 +94,10 @@ compared on validation, where thresholds and methods were also chosen, so the va
 good. The fresh set `final_v1` (3,344 pairs, `eval/splits/final_v1.csv`) will be opened once, after the
 language-model stage exists; `compare_matchers.py` refuses to open it before then (D-032).
 
-- **Legal words removed** (D-033): "Ltd", "GmbH", "ООО" and similar words are dropped before matching.
-  The embedding model was trained again on names without them, with the same settings and three seeds.
+- **Cleaned names** (D-033): "Ltd", "GmbH", "ООО" and similar words are dropped before matching. The
+  embedding model was trained again on cleaned names, with the same training settings and three seeds. For
+  it, cleaning also means lower case, no punctuation and joined initials, so its before/after change has
+  several causes.
 - **Combined matcher** (D-034): a logistic model over four name scores, registration number and country,
   fitted on the calibration split. `rules_*` use no AI; `ai_*` add the embedding score.
 - **Rule fixed beforehand:** a gain from AI counts only if its paired interval against the best method
@@ -107,12 +109,21 @@ for pairs without a registration number. Mistakes by cause:
 [matching_errors_validation.md](../eval/results/tables/matching_errors_validation.md).
 
 The F1 gain from AI is +0.0017 to +0.0024 and no interval excludes zero. Recall at a 3.5% false-positive
-rate is 0.4 points higher, and those intervals do exclude zero for all three seeds. By the rule above, the
-second is a small real gain on validation and the first is not shown.
+rate is 0.4 points higher (about 6 of 1,500 matches), and those intervals just exclude zero for all three
+seeds. It is the only one of four measures that does, with no correction for testing four, and the seeds
+share the same pairs. We treat it as weak evidence until the fresh test.
 
-**Names in different scripts:** false alarms are measured on constructed non-matches (D-035), because the
-dataset has only 11 labelled ones. Only methods that see names alone are compared:
+**Names in different scripts:** every method is scored on the 243 expert-labelled matches. False alarms are
+measured on 462 constructed non-matches (D-035), because the dataset has only 11 labelled ones; there, only
+methods that see names alone are compared. The constructed pairs are less alike than ordinary non-matches,
+so false-alarm rates are probably too low. AI adds 2 to 3 points of recall to the rules (one of three
+intervals clearly excludes zero), and ranks these pairs better than name scores do:
 [matching_cross_script.md](../eval/results/tables/matching_cross_script.md).
+
+**What the fresh test set shares with earlier data:**
+[final_v1_composition.md](../eval/results/tables/final_v1_composition.md). Its pairs are new, but 72% involve
+a company from the old test split. Results without pairs that share a name or number with train will be
+reported beside the full result.
 
 Reproduce with `make strengthen` (NVIDIA GPU with 6 GB).
 
@@ -128,7 +139,10 @@ Verdict: **no-go** by the fixed rule, but the check cannot rule the effects out:
 should change nothing, moved the deciding score by -5.6 points because files are shuffled before copy
 removal. Results: [go_no_go.md](../eval/results/tables/go_no_go.md); second model:
 [go_no_go_granite.md](../eval/results/tables/go_no_go_granite.md); discussion and weaknesses:
-[RESULTS_LOG.md](RESULTS_LOG.md), section 3.2.
+[RESULTS_LOG.md](RESULTS_LOG.md), section 3.2. The measurement was repeated on the same cases with copies
+removed before shuffling and 10 orders ([news_corrected.md](../eval/results/tables/news_corrected.md)). It
+corrects the numbers and does not replace the verdict. Hidden instructions were tried on both models in
+[injection_check.md](../eval/results/tables/injection_check.md).
 
 Scores are nearly always 0, 25, 50, 75 or 100, because the prompt gives a five-step scale. The
 background articles come from a shared pool of 42, so cases are not fully independent and the intervals
