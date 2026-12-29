@@ -7,64 +7,64 @@ Thresholds come from validation, where nearly all names share a script: the one 
 | Matcher | Best-F1 threshold (95% CI) | 2.0% limit | 3.5% limit |
 |---|---|---|---|
 | fuzzy_translit | 0.259 (0.205-0.309) | 0.156 | 0.259 |
-| fuzzy_core | 0.691 (0.635-0.748) | 0.564 | 0.708 |
-| fuzzy_core_wratio | 0.720 (0.661-0.776) | 0.646 | 0.724 |
+| fuzzy_core | 0.683 (0.628-0.741) | 0.568 | 0.712 |
+| fuzzy_core_wratio | 0.716 (0.658-0.770) | 0.646 | 0.720 |
 | embedding_tuned_seed1 | 0.745 (0.693-0.791) | 0.000 | 0.333 |
 | embedding_tuned_seed2 | 0.765 (0.711-0.815) | 0.000 | 0.210 |
 | embedding_tuned_seed3 | 0.831 (0.783-0.872) | 0.033 | 0.494 |
-| embedding_core_seed1 | 0.453 (0.393-0.512) | 0.008 | 0.424 |
-| embedding_core_seed2 | 0.506 (0.440-0.571) | 0.008 | 0.432 |
-| embedding_core_seed3 | 0.564 (0.500-0.626) | 0.037 | 0.461 |
-| rules_names | 0.605 (0.543-0.665) | 0.210 | 0.683 |
-| rules_number | 0.724 (0.671-0.775) | 0.687 | 0.749 |
-| rules_country | 0.597 (0.535-0.656) | 0.580 | 0.695 |
-| rules_all | 0.708 (0.654-0.758) | 0.708 | 0.753 |
-| ai_names_seed1 | 0.650 (0.590-0.710) | 0.296 | 0.679 |
-| ai_names_seed2 | 0.654 (0.593-0.712) | 0.309 | 0.675 |
-| ai_names_seed3 | 0.650 (0.586-0.708) | 0.305 | 0.679 |
-| ai_all_seed1 | 0.737 (0.680-0.790) | 0.737 | 0.807 |
-| ai_all_seed2 | 0.737 (0.680-0.787) | 0.737 | 0.807 |
-| ai_all_seed3 | 0.728 (0.673-0.781) | 0.741 | 0.798 |
+| embedding_core_seed1 | 0.449 (0.389-0.508) | 0.021 | 0.449 |
+| embedding_core_seed2 | 0.214 (0.161-0.269) | 0.033 | 0.444 |
+| embedding_core_seed3 | 0.374 (0.314-0.438) | 0.004 | 0.457 |
+| rules_names | 0.621 (0.560-0.682) | 0.210 | 0.683 |
+| rules_number | 0.733 (0.678-0.784) | 0.695 | 0.757 |
+| rules_country | 0.654 (0.595-0.710) | 0.613 | 0.687 |
+| rules_all | 0.712 (0.658-0.763) | 0.712 | 0.757 |
+| ai_names_seed1 | 0.626 (0.566-0.686) | 0.346 | 0.687 |
+| ai_names_seed2 | 0.654 (0.593-0.712) | 0.354 | 0.683 |
+| ai_names_seed3 | 0.638 (0.579-0.698) | 0.366 | 0.679 |
+| ai_all_seed1 | 0.765 (0.712-0.816) | 0.733 | 0.802 |
+| ai_all_seed2 | 0.753 (0.698-0.803) | 0.741 | 0.811 |
+| ai_all_seed3 | 0.753 (0.698-0.803) | 0.741 | 0.815 |
 
 Paired differences at the best-F1 thresholds, which are treated as fixed:
 
 | Difference | Matches found (95% CI) |
 |---|---|
-| fuzzy_translit minus fuzzy_core_wratio | -0.461 (-0.529 to -0.396) |
-| fuzzy_core minus fuzzy_core_wratio | -0.029 (-0.054 to -0.008) |
-| embedding_tuned_seed1 minus fuzzy_core_wratio | +0.025 (-0.045 to +0.090) |
-| embedding_tuned_seed2 minus fuzzy_core_wratio | +0.045 (-0.021 to +0.107) |
-| embedding_tuned_seed3 minus fuzzy_core_wratio | +0.111 (+0.053 to +0.165) |
-| embedding_core_seed1 minus fuzzy_core_wratio | -0.267 (-0.344 to -0.192) |
-| embedding_core_seed2 minus fuzzy_core_wratio | -0.214 (-0.292 to -0.143) |
-| embedding_core_seed3 minus fuzzy_core_wratio | -0.156 (-0.233 to -0.082) |
-| rules_names minus fuzzy_core_wratio | -0.115 (-0.157 to -0.074) |
-| rules_all minus fuzzy_core_wratio | -0.012 (-0.045 to +0.024) |
-| ai_names_seed1 minus rules_names | +0.045 (+0.004 to +0.090) |
-| ai_names_seed2 minus rules_names | +0.049 (+0.012 to +0.091) |
-| ai_names_seed3 minus rules_names | +0.045 (+0.004 to +0.086) |
-| ai_all_seed1 minus rules_all | +0.029 (+0.004 to +0.054) |
-| ai_all_seed2 minus rules_all | +0.029 (+0.000 to +0.057) |
-| ai_all_seed3 minus rules_all | +0.021 (-0.004 to +0.045) |
+| fuzzy_translit minus fuzzy_core_wratio | -0.457 (-0.527 to -0.392) |
+| fuzzy_core minus fuzzy_core_wratio | -0.033 (-0.058 to -0.012) |
+| embedding_tuned_seed1 minus fuzzy_core_wratio | +0.029 (-0.041 to +0.094) |
+| embedding_tuned_seed2 minus fuzzy_core_wratio | +0.049 (-0.017 to +0.111) |
+| embedding_tuned_seed3 minus fuzzy_core_wratio | +0.115 (+0.058 to +0.169) |
+| embedding_core_seed1 minus fuzzy_core_wratio | -0.267 (-0.346 to -0.186) |
+| embedding_core_seed2 minus fuzzy_core_wratio | -0.502 (-0.579 to -0.424) |
+| embedding_core_seed3 minus fuzzy_core_wratio | -0.342 (-0.413 to -0.263) |
+| rules_names minus fuzzy_core_wratio | -0.095 (-0.135 to -0.058) |
+| rules_all minus fuzzy_core_wratio | -0.004 (-0.037 to +0.033) |
+| ai_names_seed1 minus rules_names | +0.004 (-0.033 to +0.037) |
+| ai_names_seed2 minus rules_names | +0.033 (+0.000 to +0.066) |
+| ai_names_seed3 minus rules_names | +0.016 (-0.020 to +0.053) |
+| ai_all_seed1 minus rules_all | +0.053 (+0.025 to +0.086) |
+| ai_all_seed2 minus rules_all | +0.041 (+0.016 to +0.070) |
+| ai_all_seed3 minus rules_all | +0.041 (+0.016 to +0.070) |
 
 ## False alarms: 462 constructed non-matches
 
-These pairs are **built, not judged by an expert**. They are the closest names we found between different companies in two scripts, and are still less alike than ordinary non-matches (median `fuzzy_core` score 0.41 against 0.54). False-alarm rates here are therefore not those of real use and are probably too low. Methods that see country or number are left out, because the pairs were built with that evidence.
+These pairs are **built, not judged by an expert**. They are the closest names we found between different companies in two scripts, and are still less alike than ordinary non-matches (median `fuzzy_core` score 0.41 against 0.53). False-alarm rates here are therefore not those of real use and are probably too low. Methods that see country or number are left out, because the pairs were built with that evidence.
 
 AUC and the limit columns set the threshold on these same pairs, which flatters every method. Half of the pairs were picked with the spelling score of `fuzzy_core_wratio`, which works against that method. Differences are from it, with refitted thresholds.
 
 | Matcher | False alarms, validation threshold (95% CI) | AUC | Matches found at 2% | Difference at 2% | Matches found at 5% | Difference at 5% |
 |---|---|---|---|---|---|---|
-| fuzzy_translit | 0.002 (0.000-0.013) | 0.765 | 0.305 | -0.420 (-0.490 to -0.352) | 0.317 | -0.407 (-0.475 to -0.317) |
-| fuzzy_core | 0.006 (0.000-0.024) | 0.917 | 0.741 | +0.016 (-0.036 to +0.055) | 0.770 | +0.045 (+0.000 to +0.088) |
-| fuzzy_core_wratio | 0.004 (0.000-0.018) | 0.874 | 0.724 |  | 0.724 |  |
-| embedding_tuned_seed1 | 0.011 (0.000-0.035) | 0.969 | 0.852 | +0.128 (-0.322 to +0.213) | 0.909 | +0.185 (+0.103 to +0.255) |
-| embedding_tuned_seed2 | 0.013 (0.000-0.037) | 0.967 | 0.786 | +0.062 (-0.336 to +0.210) | 0.922 | +0.198 (+0.078 to +0.248) |
-| embedding_tuned_seed3 | 0.015 (0.000-0.041) | 0.968 | 0.877 | +0.152 (-0.327 to +0.222) | 0.909 | +0.185 (+0.119 to +0.241) |
-| embedding_core_seed1 | 0.002 (0.000-0.013) | 0.962 | 0.798 | +0.074 (-0.158 to +0.161) | 0.848 | +0.123 (+0.045 to +0.203) |
-| embedding_core_seed2 | 0.004 (0.000-0.019) | 0.965 | 0.802 | +0.078 (-0.174 to +0.180) | 0.881 | +0.156 (+0.059 to +0.237) |
-| embedding_core_seed3 | 0.002 (0.000-0.013) | 0.965 | 0.831 | +0.107 (-0.150 to +0.181) | 0.885 | +0.160 (+0.069 to +0.219) |
-| rules_names | 0.000 (0.000-0.000) | 0.908 | 0.761 | +0.037 (-0.017 to +0.071) | 0.778 | +0.053 (+0.012 to +0.102) |
-| ai_names_seed1 | 0.000 (0.000-0.000) | 0.952 | 0.802 | +0.078 (+0.020 to +0.136) | 0.840 | +0.115 (+0.056 to +0.175) |
-| ai_names_seed2 | 0.000 (0.000-0.000) | 0.954 | 0.802 | +0.078 (+0.023 to +0.139) | 0.844 | +0.119 (+0.061 to +0.177) |
-| ai_names_seed3 | 0.000 (0.000-0.000) | 0.955 | 0.802 | +0.078 (+0.021 to +0.139) | 0.852 | +0.128 (+0.061 to +0.179) |
+| fuzzy_translit | 0.002 (0.000-0.013) | 0.765 | 0.305 | -0.416 (-0.486 to -0.344) | 0.317 | -0.403 (-0.476 to -0.312) |
+| fuzzy_core | 0.000 (0.000-0.000) | 0.923 | 0.741 | +0.021 (-0.025 to +0.076) | 0.778 | +0.058 (+0.008 to +0.105) |
+| fuzzy_core_wratio | 0.002 (0.000-0.013) | 0.877 | 0.720 |  | 0.720 |  |
+| embedding_tuned_seed1 | 0.011 (0.000-0.035) | 0.969 | 0.852 | +0.132 (-0.310 to +0.219) | 0.909 | +0.189 (+0.105 to +0.260) |
+| embedding_tuned_seed2 | 0.013 (0.000-0.037) | 0.967 | 0.786 | +0.066 (-0.336 to +0.215) | 0.922 | +0.202 (+0.081 to +0.253) |
+| embedding_tuned_seed3 | 0.015 (0.000-0.041) | 0.968 | 0.877 | +0.156 (-0.323 to +0.225) | 0.909 | +0.189 (+0.121 to +0.247) |
+| embedding_core_seed1 | 0.002 (0.000-0.013) | 0.965 | 0.819 | +0.099 (-0.111 to +0.168) | 0.856 | +0.136 (+0.059 to +0.229) |
+| embedding_core_seed2 | 0.002 (0.000-0.013) | 0.964 | 0.811 | +0.091 (-0.135 to +0.161) | 0.852 | +0.132 (+0.044 to +0.230) |
+| embedding_core_seed3 | 0.002 (0.000-0.013) | 0.968 | 0.786 | +0.066 (-0.059 to +0.186) | 0.885 | +0.165 (+0.065 to +0.235) |
+| rules_names | 0.000 (0.000-0.000) | 0.913 | 0.761 | +0.041 (-0.012 to +0.077) | 0.778 | +0.058 (+0.016 to +0.116) |
+| ai_names_seed1 | 0.000 (0.000-0.000) | 0.957 | 0.798 | +0.078 (+0.033 to +0.150) | 0.848 | +0.128 (+0.070 to +0.193) |
+| ai_names_seed2 | 0.000 (0.000-0.000) | 0.954 | 0.815 | +0.095 (+0.025 to +0.149) | 0.848 | +0.128 (+0.068 to +0.187) |
+| ai_names_seed3 | 0.000 (0.000-0.000) | 0.957 | 0.798 | +0.078 (+0.032 to +0.156) | 0.856 | +0.136 (+0.075 to +0.191) |
