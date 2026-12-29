@@ -1,0 +1,28 @@
+# Words that name a company's legal form, not the company. Lower case, one language per line.
+# Chosen from the most frequent words in the train split and common legal forms; never from test data.
+# Latin spellings of Cyrillic words are listed because many records are already romanised.
+en: company co limited ltd llc llp lp plc inc incorporated corp corporation jsc ojsc cjsc pjsc liability joint stock public private open closed partnership pte pvt pty
+ru: общество с ограниченной ответственностью акционерное открытое закрытое публичное непубличное компания ооо оао зао пао ао нао тоо
+ru-latin: obshchestvo obschestvo s ogranichennoi ogranichennoy otvetstvennostiu otvetstvennostyu otvetstvennostju aktsionernoe aktsionernoye otkrytoe otkrytoye zakrytoe zakrytoye publichnoe publichnoye kompaniya kompania ooo oao zao pao ao nao too
+uk: товариство з обмеженою відповідальністю акціонерне публічне приватне відкрите закрите компанія тов пат прат ват зат ат
+uk-latin: tovarystvo z obmezhenoiu obmezhenoyu vidpovidalnistiu vidpovidalnistyu aktsionerne publichne pryvatne vidkryte zakryte kompaniia tov pat prat vat zat at
+be: таварыства абмежаванай адказнасцю акцыянернае адкрытае закрытае
+bg: дружество ограничена отговорност акционерно оод еоод ад еад ood eood ead
+sr-hr: društvo drustvo ograničenom ogranicenom odgovornošću odgovornoscu doo dd ad
+es: sociedad anónima anonima limitada responsabilidad sa sl srl sau slu sacv sadecv
+pt: sociedade anônima ações acoes ltda
+fr: société societe anonyme actions simplifiée simplifiee responsabilité limitée limitee sarl sas sasu
+it: società societa azioni responsabilità spa srls
+ro: societatea acțiuni acţiuni actiuni
+de: gmbh ag kg ohg mbh gesellschaft aktiengesellschaft beschränkter beschrankter haftung
+nl: bv nv besloten naamloze vennootschap beperkte aansprakelijkheid
+hu: részvénytársaság reszvenytarsasag korlátolt felelősségű társaság kft zrt nyrt rt bt
+cs-sk: společnost spolecnost spoločnosť spolocnost ručením rucenim omezeným omezenym obmedzeným akciová akciova sro as
+pl: spółka spolka akcyjna ograniczoną ograniczona odpowiedzialnością odpowiedzialnoscia spzoo zoo
+lt-lv-et: uždaroji uzdaroji akcinė akcine bendrovė bendrove uab ab sabiedrība sabiedriba ierobežotu atbildību sia osaühing osauhing oü ou aktsiaselts
+nordic: aps oy oyj asa aktiebolag
+tr: şirketi sirketi anonim şti sti aş
+el: ανώνυμη ανωνυμη εταιρεία εταιρεια αε επε
+fa-ar: شرکت سهامی خاص عام شركة محدودة المحدودة
+ko: 주식회사 유한회사
+glued: 股份有限公司 有限责任公司 有限責任公司 有限公司 株式会社 有限会社 合同会社 주식회사 유한회사 (주)
