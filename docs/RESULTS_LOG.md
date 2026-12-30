@@ -479,6 +479,27 @@ again on the new names, with the same settings.
 - **Mistakes on ordinary pairs:** 69 for the rules (68 before) and 64 with AI (62 before). Different companies
   with the same name are still the largest group: 24 and 26.
 
+### 4.8 First practice in labelling news pairs
+
+Two people labelled the same 12 invented pairs alone on 2026-12-30, with the first version of the guide. This tests
+the guide and the labellers, not the system. The filled sheets stay on the project laptop, so `make reproduce` does
+not rebuild these numbers.
+
+| Measure | First practice | Needed |
+|---|---|---|
+| Same answer from both people, all questions | 57 of 72 | - |
+| Answers that match our key | 49 and 55 of 72 | - |
+| "Same incident?" (Q2), same answer from both | 10 of 12 | - |
+| Q2 agreement beyond luck (Cohen's kappa) | 0.67 | 0.70 in the real task |
+| Q2 answers that match our key | 6 and 6 of 12 | 8 of 10 in the second practice |
+
+- **They agreed, but often on a wrong answer.** On five pairs both missed the key on Q2, so agreement alone does not
+  show that labels are right.
+- **The guide was part of the cause:** both called a conviction `resolved`, and both forgot `skip`.
+- **After:** the guide and the sheet were changed (D-036). The new checks would have flagged 7 of 12 rows in one
+  sheet and 8 of 12 in the other. The second practice has not been done yet.
+- **Limit:** we wrote the key ourselves, and 12 pairs are few.
+
 ---
 
 ## Limits to mention when presenting

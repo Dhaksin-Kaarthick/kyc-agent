@@ -61,6 +61,7 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 | D-033 | Legal-form words | Removed before matching, from a versioned word list | Accepted |
 | D-034 | Combined matcher | Small logistic model over cheap signals, fitted on calibration | Accepted |
 | D-035 | Cross-script false alarms | Measured on constructed pairs, reported apart | Accepted |
+| D-036 | Labelling rules and sheet | Clearer rules after a first practice; the sheet points out contradictions | Accepted |
 
 ## Architecture
 
@@ -218,6 +219,7 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 - **Why:** The research claim is that repeated coverage inflates risk. Counting each stage as new would bring that inflation back.
 - **Rejected:** One incident per event date (splits a single case into many). One incident per company (merges unrelated problems).
 - **Trade-off:** A fine is more serious than an allegation, so the stage is labelled and can affect severity in the score.
+- **Labelling rules:** clarified in D-036.
 
 ### D-017 LLM provider and model
 - **Choice:** Free, open-weight models run on the project laptop, with no paid API. The project owner chose free models on 2026-12-25. The exact model is picked on validation in Week 3 from small ones (about 4 billion parameters, 4-bit) that fit 6 GB of VRAM.
@@ -331,6 +333,17 @@ D-031 and D-032 were approved with the strengthening plan on 2026-12-29.
 - **How sure the evidence is:** the same rule would call 5.3% of expert-labelled matches "different" (1.0% across scripts), so a few constructed pairs may really be the same company.
 - **Frozen exactly:** a small file stores which version of each record was used, because one source id can have several. The pairs are rebuilt from it and never picked again, so a change in name cleaning cannot alter them.
 - **Left out:** the OpenSanctions tool `nomenklatura` as a baseline. It cannot be imported on Windows without `pyicu`, and a patched copy would not be a fair baseline. It could be run on Linux later.
+
+### D-036 Labelling rules and sheet
+- **Choice:** Clarify the news labelling guide after the first practice, and let the sheet point out answers in a row that contradict each other. A second practice of 10 new invented pairs comes before the real 50.
+- **Why:** In the first practice both people had only 6 of 12 right on "same incident?", mostly with the same mistakes, so the guide was at fault too (`docs/RESULTS_LOG.md`, section 4.8).
+- **Rule changes:** The stage `resolved` is now `cleared`, because both people used it for a conviction. An arrest counts as `investigation` only if it is over the company's conduct. `different` needs proof, as `same` does. Article A is always the older one, so Q4 asks what B adds. If B reports a later stage, Q4 is `follow_up`.
+- **What the check does:** six rules, the same in Excel and in `kyc.evaluation.labels`. It never says whether a judgement is right, and the sheet says so.
+- **Rejected:** Filling in `skip` automatically (it would hide a wrong earlier answer). Dropping `skip` (blank answers could then mean "forgotten").
+- **Trade-off:** Some Q2 answers now follow from Q1 and Q3, which raises agreement. The agreement on Q2 must also be reported for the rows where the rules leave a choice.
+- **Ready for the real task when** (fixed before the second practice): all rows complete, each person at least 8 of 10 right on Q2, and the same Q2 answer on at least 8 of 10.
+- **New development tool:** `openpyxl`, only to build the sheets.
+- **Limit:** We wrote the answer keys ourselves; they are not an expert's.
 
 ## Open decisions
 

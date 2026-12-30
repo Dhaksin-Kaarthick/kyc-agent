@@ -201,7 +201,7 @@ It does not depend on the verdict, so it can be made any time after Task 2.
 - [ ] Write failing tests: identical answers give 1.0; a hand-worked 2 x 2 example (20 yes/yes, 5 yes/no, 10 no/yes, 15 no/no) gives 0.40; a blank or unknown answer raises an error naming the pair; different pair lists are refused.
 - [ ] Pick 50 pairs naming the same company: 15 with very similar text, 20 in between, 15 with low similarity. The labellers are not told the group. Follow-up stories may be rare in weekly files; report how many appear.
 - [ ] Make one Excel sheet per labeller, in the practice layout, with article text included. Sheets stay in `data/annotation/`; only links, titles, dates and labels are committed. Correct the guide's last line, which says text is never stored: it is stored locally and never published.
-- [ ] Before sending, compare the two practice sheets if they are back, and fix any unclear rule.
+- [x] Before sending, compare the two practice sheets if they are back, and fix any unclear rule. (Done on 2026-12-30, see D-036.)
 - [ ] Commit `feat: add the incident labelling sheet and agreement score`.
 
 ## Finishing
